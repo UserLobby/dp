@@ -1,0 +1,3657 @@
+Понял! Вы хотите, чтобы я **собрал все содержимое ваших файлов в один документ** (как референс или для архива), без моих исправлений. Я просто извлеку из нашей переписки все оригинальные файлы, которые вы скинули, и приведу их в порядке.
+
+Ниже — **полное содержимое всех ваших файлов** (кроме `uploads/`, `image.png` как картинки, и дубликатов). Я группирую по папкам, как у вас в проекте.
+
+---
+
+## 📁 **Корневые файлы (public_html/)**
+
+### **index.php**
+```php
+<?php
+require_once 'includes/db.php';
+session_start();
+
+// Функция для склонения слов
+function declension($number, $one, $two, $five) {
+    $number = abs($number) % 100;
+    if ($number > 10 && $number < 20) return $five;
+    $number = $number % 10;
+    if ($number == 1) return $one;
+    if ($number >= 2 && $number <= 4) return $two;
+    return $five;
+}
+
+// Получаем все категории для слайдера
+$categories = $pdo->query("SELECT * FROM categories ORDER BY name")->fetchAll();
+
+// Получаем 8 последних товаров для блока новинок
+$stmt_new = $pdo->query("SELECT * FROM products ORDER BY created_at DESC, id DESC LIMIT 8");
+$new_products = $stmt_new->fetchAll();
+
+// Общее количество товаров для статистики
+$total_products_count = $pdo->query("SELECT COUNT(*) FROM products")->fetchColumn();
+
+// Получаем категории для блока преимуществ (первые 4)
+$featured_categories = $pdo->query("SELECT * FROM categories ORDER BY name LIMIT 4")->fetchAll();
+?>
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>АВТОМАТИКА — интернет-магазин автозапчастей с доставкой</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
+    <link rel="stylesheet" href="assets/css/style.css">
+    <style>
+        .hero-section {
+            background: linear-gradient(135deg, #1a1a2e 0%, #16213e 100%);
+            color: white;
+            padding: 80px 0;
+            text-align: center;
+            margin-bottom: 40px;
+        }
+        .hero-section h1 {
+            font-size: 4rem;
+            font-weight: 800;
+            letter-spacing: 2px;
+        }
+        .hero-section h2 {
+            font-size: 1.8rem;
+            font-weight: 300;
+        }
+        .hero-section .badge-counter {
+            background: rgba(255,255,255,0.2);
+            backdrop-filter: blur(4px);
+            padding: 12px 24px;
+            border-radius: 60px;
+            font-size: 1.2rem;
+            display: inline-block;
+            margin-top: 20px;
+        }
+        .section-title {
+            font-size: 2rem;
+            font-weight: 600;
+            margin: 40px 0 20px;
+            border-left: 6px solid #0d6efd;
+            padding-left: 20px;
+        }
+        .product-card {
+            transition: 0.25s ease;
+            border-radius: 12px;
+            overflow: hidden;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.05);
+            height: 100%;
+            background: white;
+        }
+        .product-card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 15px 30px rgba(0,0,0,0.1);
+        }
+        .product-img {
+            height: 180px;
+            object-fit: cover;
+            width: 100%;
+        }
+        .product-price {
+            font-size: 1.3rem;
+            font-weight: bold;
+            color: #0d6efd;
+        }
+        .catalog-link-block {
+            text-align: center;
+            margin: 40px 0;
+        }
+        .feature-card {
+            background: white;
+            border-radius: 16px;
+            padding: 25px;
+            text-align: center;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.05);
+            height: 100%;
+            transition: 0.2s;
+        }
+        .feature-card:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 10px 25px rgba(0,0,0,0.1);
+        }
+        .feature-icon {
+            font-size: 2.5rem;
+            color: #0d6efd;
+            margin-bottom: 15px;
+        }
+        @media (max-width: 768px) {
+            .hero-section h1 { font-size: 2.5rem; }
+            .hero-section h2 { font-size: 1.4rem; }
+            .section-title { font-size: 1.6rem; }
+        }
+    </style>
+</head>
+<body>
+<?php include 'includes/navbar.php'; ?>
+
+<!-- ГЕРО-БЛОК -->
+<div class="hero-section">
+    <div class="container">
+        <h1>АВТОМАТИКА</h1>
+        <h2>ИНТЕРНЕТ-МАГАЗИН АВТОЗАПЧАСТЕЙ С ДОСТАВКОЙ</h2>
+        <div class="badge-counter">
+            🔧 Более <?= number_format($total_products_count, 0, '.', ' ') ?> наименований в наличии
+        </div>
+    </div>
+</div>
+
+
+    <!-- Стрелки навигации -->
+    <button class="carousel-control-prev" type="button" data-bs-target="#mainSlider" data-bs-slide="prev">
+        <span class="carousel-control-prev-icon" aria-hidden="true"></span>
+        <span class="visually-hidden">Предыдущий</span>
+    </button>
+    <button class="carousel-control-next" type="button" data-bs-target="#mainSlider" data-bs-slide="next">
+        <span class="carousel-control-next-icon" aria-hidden="true"></span>
+        <span class="visually-hidden">Следующий</span>
+    </button>
+</div>
+
+<div class="container">
+    <!-- БЛОК ПРЕИМУЩЕСТВ -->
+    <div class="row g-4 mb-5">
+        <div class="col-md-3 col-6">
+            <div class="feature-card">
+                <div class="feature-icon"><i class="bi bi-truck"></i></div>
+                <h5>Быстрая доставка</h5>
+                <p class="small text-muted">По Уфе за 1 день, по России от 3 дней</p>
+            </div>
+        </div>
+        <div class="col-md-3 col-6">
+            <div class="feature-card">
+                <div class="feature-icon"><i class="bi bi-shield-check"></i></div>
+                <h5>Гарантия качества</h5>
+                <p class="small text-muted">Все детали сертифицированы</p>
+            </div>
+        </div>
+        <div class="col-md-3 col-6">
+            <div class="feature-card">
+                <div class="feature-icon"><i class="bi bi-arrow-repeat"></i></div>
+                <h5>30 дней на возврат</h5>
+                <p class="small text-muted">Простая процедура возврата</p>
+            </div>
+        </div>
+        <div class="col-md-3 col-6">
+            <div class="feature-card">
+                <div class="feature-icon"><i class="bi bi-headset"></i></div>
+                <h5>Поддержка 24/7</h5>
+                <p class="small text-muted">Поможем подобрать запчасть</p>
+            </div>
+        </div>
+    </div>
+
+    <!-- БЛОК НОВИНКИ (только 8 товаров) -->
+    <?php if(!empty($new_products)): ?>
+    <h2 class="section-title">🆕 Новинки</h2>
+    <div class="row g-4 mb-4">
+        <?php foreach($new_products as $product): ?>
+        <div class="col-md-3 col-sm-6">
+            <div class="product-card card h-100 border-0">
+                <img src="uploads/<?= htmlspecialchars($product['image'] ?: 'no_image.jpg') ?>" class="product-img card-img-top" alt="<?= htmlspecialchars($product['name']) ?>">
+                <div class="card-body d-flex flex-column">
+                    <h5 class="card-title"><?= htmlspecialchars(mb_substr($product['name'], 0, 50)) ?>...</h5>
+                    <p class="text-muted small"><?= htmlspecialchars($product['brand']) ?></p>
+                    <p class="product-price mt-2"><?= number_format($product['price'], 0, '.', ' ') ?> ₽</p>
+                    <div class="d-flex gap-2 mt-auto">
+                        <a href="product.php?id=<?= $product['id'] ?>" class="btn btn-outline-primary btn-sm flex-fill">Подробнее</a>
+                        <a href="cart.php?add=<?= $product['id'] ?>" class="btn btn-success btn-sm flex-fill">В корзину</a>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <?php endforeach; ?>
+    </div>
+    <?php endif; ?>
+
+    <!-- ССЫЛКА НА ПОЛНЫЙ КАТАЛОГ -->
+    <div class="catalog-link-block">
+        <a href="catalog.php" class="btn btn-primary btn-lg px-5 py-3">
+            Перейти в полный каталог <i class="bi bi-arrow-right"></i>
+        </a>
+        <p class="text-muted mt-2">Более <?= number_format($total_products_count, 0, '.', ' ') ?> товаров с удобным поиском и фильтрацией</p>
+    </div>
+
+    <!-- КОРОТКИЙ ТЕКСТ О КОМПАНИИ -->
+    <div class="bg-white p-4 rounded-4 shadow-sm mt-4 mb-5">
+        <h3>О магазине «АВТОМАТИКА»</h3>
+        <p>Мы предлагаем широкий ассортимент автозапчастей для легковых автомобилей отечественного и иностранного производства. В наличии оригинальные детали LADA, масла Shell, аккумуляторы, фильтры, тормозные системы и многое другое. Работаем с юридическими и физическими лицами. Быстрая доставка по Уфе и всей России.</p>
+        <a href="about.php" class="btn btn-outline-primary mt-2">Подробнее о компании</a>
+    </div>
+</div>
+
+<?php include 'includes/footer.php'; ?>
+<?php include 'includes/auth_modals.php'; ?>
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+</body>
+</html>
+```
+
+---
+
+### **about.php**
+```php
+<?php
+require_once 'includes/db.php';
+session_start();
+?>
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>О нас | АВТОМАТИКА — интернет-магазин автозапчастей</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
+    <link rel="stylesheet" href="assets/css/style.css">
+    <style>
+        .hero-about {
+            background: linear-gradient(135deg, #1a1a2e 0%, #16213e 100%);
+            color: white;
+            padding: 60px 0;
+            text-align: center;
+            margin-bottom: 40px;
+        }
+        .hero-about h1 {
+            font-size: 3rem;
+            font-weight: 700;
+        }
+        .about-img {
+            border-radius: 20px;
+            box-shadow: 0 20px 30px -10px rgba(0,0,0,0.15);
+            width: 100%;
+            transition: 0.3s;
+        }
+        .about-img:hover {
+            transform: scale(1.01);
+        }
+        .feature-icon {
+            font-size: 2.5rem;
+            color: #0d6efd;
+            margin-bottom: 15px;
+        }
+        .value-card {
+            background: white;
+            border-radius: 16px;
+            padding: 20px;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.05);
+            transition: 0.2s;
+            height: 100%;
+            text-align: center;
+        }
+        .value-card:hover {
+            box-shadow: 0 15px 30px rgba(0,0,0,0.1);
+            transform: translateY(-5px);
+        }
+        .team-section {
+            background: #f8f9fa;
+            border-radius: 30px;
+            margin-top: 50px;
+        }
+        .stat-number {
+            font-size: 2.8rem;
+            font-weight: 800;
+            color: #0d6efd;
+        }
+        @media (max-width: 768px) {
+            .hero-about h1 { font-size: 2.2rem; }
+            .stat-number { font-size: 2rem; }
+        }
+    </style>
+</head>
+<body>
+<?php include 'includes/navbar.php'; ?>
+
+<!-- Hero-блок страницы -->
+<div class="hero-about">
+    <div class="container">
+        <h1>О компании</h1>
+        <p class="lead">Надёжный поставщик автозапчастей с 2020 года</p>
+    </div>
+</div>
+
+<div class="container">
+    <!-- Блок с изображением и основным текстом -->
+    <div class="row align-items-center mb-5">
+        <div class="col-md-6 mb-4 mb-md-0">
+            
+            <img src="uploads/05.png" alt="Наш магазин" class="about-img img-fluid">
+            <p class="text-muted small mt-2 text-center"></p>
+        </div>
+        <div class="col-md-6">
+            <h2 class="mb-3">Кто мы?</h2>
+            <p><strong>АВТОМАТИКА</strong> — это современный интернет-магазин автозапчастей с доставкой. Мы работаем для тех, кто ценит надёжность, скорость и честные цены.</p>
+            <p>Наш ассортимент включает: От масел и фильтров до двигателей и элементов подвески. Мы сотрудничаем только с проверенными поставщиками и гарантируем оригинальность каждой детали.</p>
+            <p>Мы помогаем автомобилистам подобрать запчасти под любую марку и модель, экономя их время и деньги.</p>
+        </div>
+    </div>
+
+    <!-- Наши ценности / преимущества -->
+    <h2 class="text-center mb-4">Наши принципы</h2>
+    <div class="row g-4 mb-5">
+        <div class="col-md-4">
+            <div class="value-card">
+                <div class="feature-icon"><i class="bi bi-shield-check"></i></div>
+                <h4>Гарантия качества</h4>
+                <p>Только оригинальные детали и сертифицированные аналоги. Возврат в течение 30 дней.</p>
+            </div>
+        </div>
+        <div class="col-md-4">
+            <div class="value-card">
+                <div class="feature-icon"><i class="bi bi-truck"></i></div>
+                <h4>Быстрая доставка</h4>
+                <p>Доставляем по Стерлитамаку за 1 день, по России от 3 дней.</p>
+            </div>
+        </div>
+        <div class="col-md-4">
+            <div class="value-card">
+                <div class="feature-icon"><i class="bi bi-headset"></i></div>
+                <h4>Экспертная поддержка</h4>
+                <p>Консультанты помогут подобрать запчасть по параметрам автомобиля.</p>
+            </div>
+        </div>
+    </div>
+
+    <!-- Блок с цифрами (статистика) -->
+    <div class="row text-center bg-white p-4 rounded-4 shadow-sm mb-5">
+        <div class="col-md-3 col-6 mb-3">
+            <div class="stat-number">10 000+</div>
+            <p>товаров в наличии</p>
+        </div>
+        <div class="col-md-3 col-6 mb-3">
+            <div class="stat-number">1 200+</div>
+            <p>довольных клиентов</p>
+        </div>
+        <div class="col-md-3 col-6 mb-3">
+            <div class="stat-number">50+</div>
+            <p>брендов в каталоге</p>
+        </div>
+        <div class="col-md-3 col-6 mb-3">
+            <div class="stat-number">24/7</div>
+            <p>онлайн-поддержка</p>
+        </div>
+    </div>
+
+
+    <!-- Ссылки на контакты и магазины -->
+    <div class="text-center mt-5 pb-5">
+        <a href="contacts.php" class="btn btn-primary btn-lg px-4 me-2">Контакты</a>
+        <a href="index.php" class="btn btn-outline-secondary btn-lg px-4">В каталог</a>
+    </div>
+</div>
+
+<?php include 'includes/footer.php'; ?>
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+</body>
+</html>
+```
+
+---
+
+### **catalog.php**
+```php
+<?php
+require_once 'includes/db.php';
+session_start();
+
+// Получаем категории для фильтра
+$categories = $pdo->query("SELECT * FROM categories ORDER BY name")->fetchAll();
+
+// Параметры фильтрации и пагинации
+$category_id = isset($_GET['category']) ? (int)$_GET['category'] : 0;
+$search = isset($_GET['search']) ? trim($_GET['search']) : '';
+$page = isset($_GET['page']) ? (int)$_GET['page'] : 1;
+$per_page = 12; // Товаров на странице
+$offset = ($page - 1) * $per_page;
+
+// Формируем запрос для подсчёта общего количества товаров
+$count_sql = "SELECT COUNT(*) FROM products p WHERE 1=1";
+$count_params = [];
+if ($category_id > 0) {
+    $count_sql .= " AND p.category_id = :category_id";
+    $count_params[':category_id'] = $category_id;
+}
+if (!empty($search)) {
+    $count_sql .= " AND (p.name LIKE :search OR p.part_number LIKE :search OR p.brand LIKE :search)";
+    $like = "%$search%";
+    $count_params[':search'] = $like;
+}
+$stmt_count = $pdo->prepare($count_sql);
+$stmt_count->execute($count_params);
+$total_products = $stmt_count->fetchColumn();
+$total_pages = ceil($total_products / $per_page);
+
+// Формируем запрос для получения товаров с учётом пагинации
+$sql = "SELECT p.*, c.name as category_name FROM products p 
+        LEFT JOIN categories c ON p.category_id = c.id 
+        WHERE 1=1";
+$params = [];
+
+if ($category_id > 0) {
+    $sql .= " AND p.category_id = :category_id";
+    $params[':category_id'] = $category_id;
+}
+if (!empty($search)) {
+    $sql .= " AND (p.name LIKE :search OR p.part_number LIKE :search OR p.brand LIKE :search)";
+    $params[':search'] = $like;
+}
+$sql .= " ORDER BY p.created_at DESC, p.id DESC LIMIT :limit OFFSET :offset";
+
+// Привязываем LIMIT и OFFSET как integers (важно!)
+$stmt = $pdo->prepare($sql);
+foreach ($params as $key => $value) {
+    $stmt->bindValue($key, $value);
+}
+$stmt->bindValue(':limit', $per_page, PDO::PARAM_INT);
+$stmt->bindValue(':offset', $offset, PDO::PARAM_INT);
+$stmt->execute();
+$products = $stmt->fetchAll();
+?>
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Каталог автозапчастей | АВТОМАТИКА</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
+    <link rel="stylesheet" href="assets/css/style.css">
+    <style>
+        .page-header {
+            background: linear-gradient(135deg, #1a1a2e 0%, #16213e 100%);
+            color: white;
+            padding: 40px 0;
+            margin-bottom: 40px;
+            text-align: center;
+        }
+        .page-header h1 {
+            font-size: 2.5rem;
+            font-weight: 700;
+        }
+        .category-chip {
+            display: inline-block;
+            background: #e9ecef;
+            padding: 8px 20px;
+            border-radius: 40px;
+            margin: 5px;
+            text-decoration: none;
+            color: #1a1a2e;
+            transition: 0.2s;
+        }
+        .category-chip:hover, .category-chip.active {
+            background: #0d6efd;
+            color: white;
+        }
+        .product-card {
+            transition: 0.25s ease;
+            border-radius: 12px;
+            overflow: hidden;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.05);
+            height: 100%;
+            background: white;
+        }
+        .product-card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 15px 30px rgba(0,0,0,0.1);
+        }
+        .product-img {
+            height: 200px;
+            object-fit: cover;
+            width: 100%;
+        }
+        .product-price {
+            font-size: 1.4rem;
+            font-weight: bold;
+            color: #0d6efd;
+        }
+        .pagination .page-link {
+            color: #1a1a2e;
+            border-radius: 8px;
+            margin: 0 3px;
+        }
+        .pagination .active .page-link {
+            background: #0d6efd;
+            border-color: #0d6efd;
+            color: white;
+        }
+        .empty-catalog {
+            text-align: center;
+            padding: 60px 20px;
+            background: #f8f9fa;
+            border-radius: 16px;
+        }
+        @media (max-width: 768px) {
+            .page-header h1 { font-size: 1.8rem; }
+            .category-chip { padding: 5px 12px; font-size: 12px; }
+        }
+    </style>
+</head>
+<body>
+<?php include 'includes/navbar.php'; ?>
+
+<!-- Заголовок страницы -->
+<div class="page-header">
+    <div class="container">
+        <h1>Каталог автозапчастей</h1>
+        <p class="lead">Более <?= number_format($total_products, 0, '.', ' ') ?> товаров в наличии</p>
+    </div>
+</div>
+
+<div class="container">
+    <!-- ПОИСК -->
+    <div class="row mb-4">
+        <div class="col-md-6 mx-auto">
+            <form method="GET" action="catalog.php" class="d-flex gap-2">
+                <input type="text" name="search" class="form-control form-control-lg" placeholder="Поиск по названию, артикулу или бренду..." value="<?= htmlspecialchars($search) ?>">
+                <button type="submit" class="btn btn-primary btn-lg">Найти</button>
+            </form>
+        </div>
+    </div>
+
+    <!-- ФИЛЬТР ПО КАТЕГОРИЯМ -->
+    <div class="text-center mb-4">
+        <a href="catalog.php" class="category-chip <?= $category_id == 0 ? 'active' : '' ?>">Все товары</a>
+        <?php foreach($categories as $cat): ?>
+            <a href="?category=<?= $cat['id'] . (!empty($search) ? '&search=' . urlencode($search) : '') ?>" class="category-chip <?= $category_id == $cat['id'] ? 'active' : '' ?>">
+                <?= htmlspecialchars($cat['name']) ?>
+            </a>
+        <?php endforeach; ?>
+    </div>
+
+    <!-- Результаты поиска/фильтра -->
+    <?php if (count($products) == 0): ?>
+        <div class="empty-catalog">
+            <i class="bi bi-search" style="font-size: 3rem; color: #6c757d;"></i>
+            <h3 class="mt-3">Ничего не найдено</h3>
+            <p>Попробуйте изменить параметры поиска или выберите другую категорию</p>
+            <a href="catalog.php" class="btn btn-primary mt-2">Сбросить фильтры</a>
+        </div>
+    <?php else: ?>
+        <!-- СЕТКА ТОВАРОВ -->
+        <div class="row g-4 mb-5">
+            <?php foreach($products as $product): ?>
+            <div class="col-md-3 col-sm-6">
+                <div class="product-card card h-100 border-0">
+                    <img src="uploads/<?= htmlspecialchars($product['image'] ?: 'no_image.jpg') ?>" class="product-img card-img-top" alt="<?= htmlspecialchars($product['name']) ?>">
+                    <div class="card-body d-flex flex-column">
+                        <h5 class="card-title"><?= htmlspecialchars($product['name']) ?></h5>
+                        <p class="text-muted small">Арт. <?= htmlspecialchars($product['part_number']) ?><br><?= htmlspecialchars($product['brand']) ?></p>
+                        <p class="product-price mt-2"><?= number_format($product['price'], 0, '.', ' ') ?> ₽</p>
+                        <div class="d-flex gap-2 mt-auto">
+                            <a href="product.php?id=<?= $product['id'] ?>" class="btn btn-outline-primary btn-sm flex-fill">Подробнее</a>
+                            <a href="cart.php?add=<?= $product['id'] ?>" class="btn btn-success btn-sm flex-fill">В корзину</a>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <?php endforeach; ?>
+        </div>
+
+        <!-- ПАГИНАЦИЯ -->
+        <?php if ($total_pages > 1): ?>
+        <nav class="d-flex justify-content-center mb-5">
+            <ul class="pagination">
+                <?php if ($page > 1): ?>
+                    <li class="page-item">
+                        <a class="page-link" href="?page=<?= $page-1 . ($category_id ? '&category=' . $category_id : '') . (!empty($search) ? '&search=' . urlencode($search) : '') ?>">&laquo; Назад</a>
+                    </li>
+                <?php endif; ?>
+                
+                <?php for ($i = 1; $i <= $total_pages; $i++): ?>
+                    <li class="page-item <?= $i == $page ? 'active' : '' ?>">
+                        <a class="page-link" href="?page=<?= $i . ($category_id ? '&category=' . $category_id : '') . (!empty($search) ? '&search=' . urlencode($search) : '') ?>"><?= $i ?></a>
+                    </li>
+                <?php endfor; ?>
+                
+                <?php if ($page < $total_pages): ?>
+                    <li class="page-item">
+                        <a class="page-link" href="?page=<?= $page+1 . ($category_id ? '&category=' . $category_id : '') . (!empty($search) ? '&search=' . urlencode($search) : '') ?>">Вперёд &raquo;</a>
+                    </li>
+                <?php endif; ?>
+            </ul>
+        </nav>
+        <?php endif; ?>
+    <?php endif; ?>
+</div>
+
+<?php include 'includes/footer.php'; ?>
+<?php include 'includes/auth_modals.php'; ?>
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+</body>
+</html>
+```
+
+---
+
+### **product.php**
+```php
+<?php
+require_once 'includes/db.php';
+session_start();
+
+$id = isset($_GET['id']) ? (int)$_GET['id'] : 0;
+if($id <= 0) {
+    die("Товар не найден");
+}
+
+$stmt = $pdo->prepare("
+    SELECT p.*, c.name as category_name 
+    FROM products p 
+    LEFT JOIN categories c ON p.category_id = c.id 
+    WHERE p.id = ?
+");
+$stmt->execute([$id]);
+$product = $stmt->fetch(PDO::FETCH_ASSOC);
+
+if(!$product) {
+    die("Товар не найден");
+}
+
+// Проверка совместимости
+$compat = [];
+$has_compat_table = $pdo->query("SHOW TABLES LIKE 'compatibility'")->rowCount() > 0;
+if($has_compat_table) {
+    $stmt = $pdo->prepare("SELECT * FROM compatibility WHERE product_id = ?");
+    $stmt->execute([$id]);
+    $compat = $stmt->fetchAll(PDO::FETCH_ASSOC);
+}
+?>
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title><?= htmlspecialchars($product['name']) ?> | АВТОМАТИКА</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
+    <link rel="stylesheet" href="assets/css/style.css">
+    <style>
+        .page-header {
+            background: linear-gradient(135deg, #1a1a2e 0%, #16213e 100%);
+            color: white;
+            padding: 40px 0;
+            margin-bottom: 40px;
+            text-align: center;
+        }
+        .product-img-main {
+            border-radius: 16px;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.1);
+            width: 100%;
+            max-height: 400px;
+            object-fit: contain;
+            background: #f8f9fa;
+            padding: 20px;
+        }
+        .product-info {
+            background: white;
+            border-radius: 16px;
+            padding: 25px;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.05);
+        }
+        .product-price {
+            font-size: 2rem;
+            font-weight: bold;
+            color: #0d6efd;
+        }
+        .stock-badge {
+            font-size: 1rem;
+            padding: 8px 16px;
+            border-radius: 30px;
+        }
+        .btn-add-to-cart {
+            padding: 12px 30px;
+            font-size: 1.2rem;
+        }
+        @media (max-width: 768px) {
+            .product-price { font-size: 1.5rem; }
+        }
+    </style>
+</head>
+<body>
+<?php include 'includes/navbar.php'; ?>
+
+<div class="page-header">
+    <div class="container">
+        <h1><?= htmlspecialchars($product['name']) ?></h1>
+        <p class="lead"><?= htmlspecialchars($product['category_name'] ?? 'Автозапчасть') ?></p>
+    </div>
+</div>
+
+<div class="container mb-5">
+    <div class="row g-4">
+        <!-- Изображение товара -->
+        <div class="col-md-5">
+            <img src="uploads/<?= htmlspecialchars($product['image'] ?: 'no_image.jpg') ?>" 
+                 class="product-img-main" alt="<?= htmlspecialchars($product['name']) ?>">
+        </div>
+        
+        <!-- Информация о товаре -->
+        <div class="col-md-7">
+            <div class="product-info">
+                <div class="row mb-3">
+                    <div class="col-6">
+                        <strong>Артикул:</strong><br>
+                        <?= htmlspecialchars($product['part_number'] ?? '—') ?>
+                    </div>
+                    <div class="col-6">
+                        <strong>Бренд:</strong><br>
+                        <?= htmlspecialchars($product['brand'] ?? '—') ?>
+                    </div>
+                </div>
+                
+                <hr>
+                
+                <div class="mb-3">
+                    <strong>Цена:</strong>
+                    <div class="product-price"><?= number_format($product['price'], 0, '.', ' ') ?> ₽</div>
+                </div>
+                
+                <div class="mb-4">
+                    <strong>Наличие:</strong><br>
+                    <?php if($product['stock'] > 0): ?>
+                        <span class="badge bg-success stock-badge">
+                            <i class="bi bi-check-circle"></i> В наличии (<?= $product['stock'] ?> шт.)
+                        </span>
+                    <?php else: ?>
+                        <span class="badge bg-danger stock-badge">
+                            <i class="bi bi-x-circle"></i> Нет в наличии
+                        </span>
+                    <?php endif; ?>
+                </div>
+                
+                <?php if($product['stock'] > 0): ?>
+                    <a href="cart.php?add=<?= $product['id'] ?>" class="btn btn-primary btn-add-to-cart w-100">
+                        <i class="bi bi-cart-plus"></i> Добавить в корзину
+                    </a>
+                <?php else: ?>
+                    <button class="btn btn-secondary btn-add-to-cart w-100" disabled>
+                        <i class="bi bi-cart-x"></i> Нет в наличии
+                    </button>
+                <?php endif; ?>
+                
+                <a href="catalog.php" class="btn btn-outline-secondary w-100 mt-3">
+                    <i class="bi bi-arrow-left"></i> Вернуться в каталог
+                </a>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Описание товара -->
+    <div class="row mt-4">
+        <div class="col-12">
+            <div class="product-info">
+                <h4><i class="bi bi-info-circle"></i> Описание</h4>
+                <p><?= nl2br(htmlspecialchars($product['description'] ?? 'Описание отсутствует')) ?></p>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Совместимость (если есть) -->
+    <?php if(!empty($compat)): ?>
+    <div class="row mt-4">
+        <div class="col-12">
+            <div class="product-info">
+                <h4><i class="bi bi-car-front"></i> Совместимость</h4>
+                <div class="row">
+                    <?php foreach($compat as $c): ?>
+                        <div class="col-md-4 mb-2">
+                            <i class="bi bi-check-circle-fill text-success"></i>
+                            <?= htmlspecialchars($c['car_model']) ?> (<?= $c['year_from'] ?>–<?= $c['year_to'] ?? 'н.в.' ?>)
+                        </div>
+                    <?php endforeach; ?>
+                </div>
+            </div>
+        </div>
+    </div>
+    <?php endif; ?>
+</div>
+
+<?php include 'includes/footer.php'; ?>
+<?php include 'includes/auth_modals.php'; ?>
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+</body>
+</html>
+```
+
+---
+
+### **cart.php**
+```php
+<?php
+require_once 'includes/db.php';
+session_start();
+
+if(!isset($_SESSION['cart'])) $_SESSION['cart'] = [];
+
+// Добавление товара через GET
+if(isset($_GET['add'])) {
+    $id = (int)$_GET['add'];
+    $_SESSION['cart'][$id] = ($_SESSION['cart'][$id] ?? 0) + 1;
+    header("Location: cart.php");
+    exit;
+}
+
+// Удаление товара
+if(isset($_GET['remove'])) {
+    $id = (int)$_GET['remove'];
+    unset($_SESSION['cart'][$id]);
+    header("Location: cart.php");
+    exit;
+}
+
+// Очистка всей корзины
+if(isset($_GET['clear'])) {
+    $_SESSION['cart'] = [];
+    header("Location: cart.php");
+    exit;
+}
+
+// Обновление количества товаров
+if($_SERVER['REQUEST_METHOD'] == 'POST' && isset($_POST['quantity'])) {
+    foreach($_POST['quantity'] as $id => $qty) {
+        $qty = (int)$qty;
+        if($qty <= 0) {
+            unset($_SESSION['cart'][$id]);
+        } else {
+            $_SESSION['cart'][$id] = $qty;
+        }
+    }
+    header("Location: cart.php");
+    exit;
+}
+
+// Получение информации о товарах в корзине
+$cart_items = [];
+$total = 0;
+
+if(!empty($_SESSION['cart'])) {
+    $ids = array_keys($_SESSION['cart']);
+    $placeholders = implode(',', array_fill(0, count($ids), '?'));
+    $stmt = $pdo->prepare("SELECT * FROM products WHERE id IN ($placeholders)");
+    $stmt->execute($ids);
+    $products = $stmt->fetchAll(PDO::FETCH_ASSOC);
+    
+    foreach($products as $p) {
+        $qty = $_SESSION['cart'][$p['id']];
+        $subtotal = $p['price'] * $qty;
+        $total += $subtotal;
+        $cart_items[] = [
+            'product' => $p,
+            'quantity' => $qty,
+            'subtotal' => $subtotal
+        ];
+    }
+}
+?>
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Корзина | АВТОМАТИКА</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
+    <link rel="stylesheet" href="assets/css/style.css">
+    <style>
+        html, body {
+            height: 100%;
+            margin: 0;
+            padding: 0;
+        }
+        body {
+            display: flex;
+            flex-direction: column;
+        }
+        main {
+            flex: 1 0 auto;
+        }
+        footer {
+            flex-shrink: 0;
+        }
+        .page-header {
+            background: linear-gradient(135deg, #1a1a2e 0%, #16213e 100%);
+            color: white;
+            padding: 40px 0;
+            margin-bottom: 40px;
+            text-align: center;
+        }
+        .page-header h1 {
+            font-size: 2.5rem;
+            font-weight: 700;
+        }
+        .cart-table {
+            background: white;
+            border-radius: 16px;
+            overflow: hidden;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.05);
+        }
+        .cart-table th {
+            background: #f8f9fa;
+            padding: 15px;
+            font-weight: 600;
+            border-bottom: 2px solid #dee2e6;
+        }
+        .cart-table td {
+            padding: 20px 15px;
+            vertical-align: middle;
+            border-bottom: 1px solid #eee;
+        }
+        .product-img-cart {
+            width: 80px;
+            height: 80px;
+            object-fit: cover;
+            border-radius: 10px;
+        }
+        .quantity-input {
+            width: 80px;
+            padding: 8px;
+            border: 1px solid #ddd;
+            border-radius: 8px;
+            text-align: center;
+        }
+        .quantity-input:focus {
+            outline: none;
+            border-color: #0d6efd;
+        }
+        .cart-summary {
+            background: white;
+            border-radius: 16px;
+            padding: 25px;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.05);
+            position: sticky;
+            top: 20px;
+        }
+        .cart-summary h3 {
+            font-size: 1.5rem;
+            margin-bottom: 20px;
+            padding-bottom: 10px;
+            border-bottom: 2px solid #eee;
+        }
+        .total-price {
+            font-size: 1.8rem;
+            font-weight: bold;
+            color: #0d6efd;
+        }
+        .empty-cart {
+            text-align: center;
+            padding: 150px 100px;
+            background: white;
+            border-radius: 16px;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.15);
+        }
+        .empty-cart i {
+            font-size: 4rem;
+            color: #6c757d;
+        }
+        @media (max-width: 768px) {
+            .product-img-cart { width: 50px; height: 50px; }
+            .cart-table td { padding: 12px 8px; }
+            .quantity-input { width: 60px; padding: 5px; }
+            .cart-table th, .cart-table td { font-size: 12px; }
+        }
+    </style>
+</head>
+<body>
+<?php include 'includes/navbar.php'; ?>
+
+<!-- Заголовок страницы -->
+<div class="page-header">
+    <div class="container">
+        <h1>Корзина</h1>
+        <p class="lead">Ваши выбранные товары</p>
+    </div>
+</div>
+
+
+<main class="container mb-5">
+    <?php if(empty($cart_items)): ?>
+        <!-- Пустая корзина -->
+        <div class="empty-cart">
+            <i class="bi bi-cart-x"></i>
+            <h3 class="mt-3">Ваша корзина пуста</h3>
+            <p class="text-muted">Добавьте товары из каталога, чтобы оформить заказ</p>
+            <a href="catalog.php" class="btn btn-primary btn-lg mt-3 d-inline-flex align-items-center gap-2">
+                Перейти в каталог
+            </a>
+        </div>
+    <?php else: ?>
+        <div class="row g-4">
+            <!-- Таблица товаров -->
+            <div class="col-lg-8">
+                <div class="cart-table">
+                    <table class="table mb-0">
+                        <thead>
+                            <tr>
+                                <th>Товар</th>
+                                <th>Цена</th>
+                                <th>Количество</th>
+                                <th>Сумма</th>
+                                <th></th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <?php foreach($cart_items as $item): ?>
+                                <?php $product = $item['product']; ?>
+                                <tr>
+                                    <td>
+                                        <div class="d-flex align-items-center gap-3">
+                                            <img src="uploads/<?= htmlspecialchars($product['image'] ?: 'no_image.jpg') ?>" class="product-img-cart" alt="<?= htmlspecialchars($product['name']) ?>">
+                                            <div>
+                                                <a href="product.php?id=<?= $product['id'] ?>" class="text-decoration-none fw-bold text-dark">
+                                                    <?= htmlspecialchars($product['name']) ?>
+                                                </a>
+                                                <div class="small text-muted">
+                                                    Арт. <?= htmlspecialchars($product['part_number']) ?><br>
+                                                    <?= htmlspecialchars($product['brand']) ?>
+                                                </div>
+                                            </div>
+                                        </div>
+                                    </div>
+                                    <td class="fw-bold"><?= number_format($product['price'], 0, '.', ' ') ?> ₽</td>
+                                    <td>
+                                        <form method="POST" style="display: inline;">
+                                            <input type="number" name="quantity[<?= $product['id'] ?>]" 
+                                                   value="<?= $item['quantity'] ?>" min="0" 
+                                                   class="quantity-input" 
+                                                   onchange="this.form.submit()">
+                                        </form>
+                                      </td>
+                                    <td class="fw-bold text-primary"><?= number_format($item['subtotal'], 0, '.', ' ') ?> ₽</td>
+                                    <td>
+                                        <a href="cart.php?remove=<?= $product['id'] ?>" class="btn btn-sm btn-outline-danger" 
+                                           onclick="return confirm('Удалить товар из корзины?')">
+                                            <i class="bi bi-trash"></i>
+                                        </a>
+                                      </td>
+                                </tr>
+                            <?php endforeach; ?>
+                        </tbody>
+                    </table>
+                </div>
+                
+                <!-- Кнопки управления корзиной -->
+                <div class="d-flex justify-content-between mt-3">
+                    <a href="catalog.php" class="btn btn-outline-secondary">
+                        <i class="bi bi-arrow-left"></i> Продолжить покупки
+                    </a>
+                    <a href="cart.php?clear=1" class="btn btn-outline-danger" 
+                       onclick="return confirm('Очистить всю корзину?')">
+                        <i class="bi bi-trash"></i> Очистить корзину
+                    </a>
+                </div>
+            </div>
+            
+            <!-- Блок оформления заказа -->
+            <div class="col-lg-4">
+                <div class="cart-summary">
+                    <h3>Оформление заказа</h3>
+                    
+                    <div class="d-flex justify-content-between mb-3">
+                        <span>Товары (<?= count($cart_items) ?> шт.):</span>
+                        <span class="fw-bold"><?= number_format($total, 0, '.', ' ') ?> ₽</span>
+                    </div>
+                    
+                    <hr>
+                    
+                    <div class="d-flex justify-content-between mb-4">
+                        <span class="fs-5 fw-bold">Итого:</span>
+                        <span class="total-price"><?= number_format($total, 0, '.', ' ') ?> ₽</span>
+                    </div>
+                    
+                    <?php if(isset($_SESSION['user_id'])): ?>
+                        <a href="checkout.php" class="btn btn-success btn-lg w-100 py-3">
+                            <i class="bi bi-check-circle"></i> Оформить заказ
+                        </a>
+                    <?php else: ?>
+                        <div class="alert alert-warning">
+                            <i class="bi bi-exclamation-triangle"></i> Для оформления заказа 
+                            <a href="#loginModal" class="alert-link">войдите</a> или 
+                            <a href="#registerModal" class="alert-link">зарегистрируйтесь</a>
+                        </div>
+                        <a href="checkout.php" class="btn btn-success btn-lg w-100 py-3" 
+                           onclick="return confirm('Для оформления заказа необходимо войти. Перейти на страницу входа?')">
+                            <i class="bi bi-box-arrow-in-right"></i> Войти и оформить
+                        </a>
+                    <?php endif; ?>
+                </div>
+            </div>
+        </div>
+    <?php endif; ?>
+</main>
+
+<?php include 'includes/footer.php'; ?>
+<?php include 'includes/auth_modals.php'; ?>
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+</body>
+</html>
+```
+
+---
+
+### **checkout.php**
+```php
+<?php
+require_once 'includes/db.php';
+session_start();
+
+if(!isset($_SESSION['user_id'])) {
+    header("Location: login.php");
+    exit;
+}
+if(empty($_SESSION['cart'])) {
+    header("Location: cart.php");
+    exit;
+}
+
+$error = '';
+$success = false;
+
+if($_SERVER['REQUEST_METHOD'] == 'POST') {
+    $address = trim($_POST['address']);
+    $phone = trim($_POST['phone']);
+    
+    if(empty($address) || empty($phone)) {
+        $error = "Заполните адрес доставки и телефон";
+    } else {
+        $ids = array_keys($_SESSION['cart']);
+        $placeholders = implode(',', array_fill(0, count($ids), '?'));
+        $stmt = $pdo->prepare("SELECT id, price FROM products WHERE id IN ($placeholders)");
+        $stmt->execute($ids);
+        $products = $stmt->fetchAll(PDO::FETCH_ASSOC);
+        $total = 0;
+        $items_data = [];
+        foreach($products as $p) {
+            $qty = $_SESSION['cart'][$p['id']];
+            $subtotal = $p['price'] * $qty;
+            $total += $subtotal;
+            $items_data[] = ['id' => $p['id'], 'price' => $p['price'], 'qty' => $qty];
+        }
+        
+        try {
+            $pdo->beginTransaction();
+            $stmt = $pdo->prepare("INSERT INTO orders (user_id, total_amount, delivery_address, phone, status) VALUES (?, ?, ?, ?, 'new')");
+            $stmt->execute([$_SESSION['user_id'], $total, $address, $phone]);
+            $order_id = $pdo->lastInsertId();
+            
+            $stmt_item = $pdo->prepare("INSERT INTO order_items (order_id, product_id, quantity, price) VALUES (?, ?, ?, ?)");
+            foreach($items_data as $item) {
+                $stmt_item->execute([$order_id, $item['id'], $item['qty'], $item['price']]);
+                $pdo->prepare("UPDATE products SET stock = stock - ? WHERE id = ?")->execute([$item['qty'], $item['id']]);
+            }
+            $pdo->commit();
+            
+            $_SESSION['cart'] = [];
+            $success = true;
+        } catch(Exception $e) {
+            $pdo->rollBack();
+            $error = "Ошибка оформления: " . $e->getMessage();
+        }
+    }
+}
+?>
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Оформление заказа | АВТОМАТИКА</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
+    <style>
+        .page-header {
+            background: linear-gradient(135deg, #1a1a2e 0%, #16213e 100%);
+            color: white;
+            padding: 40px 0;
+            margin-bottom: 40px;
+            text-align: center;
+        }
+        .checkout-form {
+            background: white;
+            border-radius: 16px;
+            padding: 30px;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.05);
+        }
+    </style>
+</head>
+<body>
+<?php include 'includes/navbar.php'; ?>
+
+<div class="page-header">
+    <div class="container">
+        <h1>Оформление заказа</h1>
+    </div>
+</div>
+
+<div class="container mb-5">
+    <div class="row justify-content-center">
+        <div class="col-md-8">
+            <div class="checkout-form">
+                <?php if($success): ?>
+                    <div class="alert alert-success text-center">
+                        <i class="bi bi-check-circle-fill fs-1"></i>
+                        <h3 class="mt-2">Заказ успешно оформлен!</h3>
+                        <p>Наш менеджер свяжется с вами для подтверждения.</p>
+                        <a href="index.php" class="btn btn-primary mt-3">На главную</a>
+                    </div>
+                <?php else: ?>
+                    <?php if($error): ?>
+                        <div class="alert alert-danger"><?= $error ?></div>
+                    <?php endif; ?>
+                    <form method="POST">
+                        <div class="mb-3">
+                            <label class="form-label">Адрес доставки</label>
+                            <textarea name="address" class="form-control" rows="3" required placeholder="Город, улица, дом, квартира"></textarea>
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label">Телефон</label>
+                            <input type="text" name="phone" class="form-control" required placeholder="+7 (999) 123-45-67">
+                        </div>
+                        <button type="submit" class="btn btn-success btn-lg w-100">Подтвердить заказ</button>
+                        <a href="cart.php" class="btn btn-outline-secondary w-100 mt-2">Вернуться в корзину</a>
+                    </form>
+                <?php endif; ?>
+            </div>
+        </div>
+    </div>
+</div>
+
+<?php include 'includes/footer.php'; ?>
+<?php include 'includes/auth_modals.php'; ?>
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+</body>
+</html>
+```
+
+---
+
+### **login.php**
+```php
+<?php
+session_start();
+require_once 'includes/db.php';
+
+
+// Если уже авторизован, на главную
+if (isset($_SESSION['user_id'])) {
+    header("Location: index.php");
+    exit;
+}
+
+$error = false;
+$old_email = '';
+
+if ($_SERVER['REQUEST_METHOD'] == 'POST') {
+    $email = trim($_POST['email']);
+    $password = $_POST['password'];
+    $old_email = $email;
+    
+    $stmt = $pdo->prepare("SELECT * FROM users WHERE email = ?");
+    $stmt->execute([$email]);
+    $user = $stmt->fetch();
+    
+    if ($user && password_verify($password, $user['password'])) {
+        $_SESSION['user_id'] = $user['id'];
+        $_SESSION['fullname'] = $user['fullname'];
+        $_SESSION['is_admin'] = $user['is_admin'];
+        // Перенаправляем на главную или на предыдущую страницу
+        $redirect = isset($_SERVER['HTTP_REFERER']) ? $_SERVER['HTTP_REFERER'] : 'index.php';
+        header("Location: " . $redirect);
+        exit;
+    } else {
+        $error = true;
+    }
+}
+
+// Если ошибка – вернуться на предыдущую страницу с параметром ошибки
+$redirect = isset($_SERVER['HTTP_REFERER']) ? $_SERVER['HTTP_REFERER'] : 'index.php';
+$redirect .= (strpos($redirect, '?') === false ? '?' : '&') . 'login_error=1';
+$redirect .= '&login_email=' . urlencode($old_email);
+$redirect .= '#loginModal';
+header("Location: " . $redirect);
+exit;
+```
+
+---
+
+### **register.php**
+```php
+<?php
+require_once 'includes/db.php';
+session_start();
+
+// Если уже авторизован - на главную
+if (isset($_SESSION['user_id'])) {
+    header("Location: index.php");
+    exit;
+}
+
+$error_msg = '';
+$old_fullname = '';
+$old_email = '';
+
+if ($_SERVER['REQUEST_METHOD'] == 'POST') {
+    $fullname = trim($_POST['fullname']);
+    $email = trim($_POST['email']);
+    $password = $_POST['password'];
+    $confirm = $_POST['confirm_password'];
+    $agree = isset($_POST['agree_privacy']);
+    
+    // Сохраняем введённые данные для возврата
+    $old_fullname = $fullname;
+    $old_email = $email;
+    
+    // Валидация
+    if (empty($fullname) || empty($email) || empty($password)) {
+        $error_msg = "Заполните все поля.";
+    } elseif ($password !== $confirm) {
+        $error_msg = "Пароли не совпадают.";
+    } elseif (!$agree) {
+        $error_msg = "Вы должны согласиться с политикой обработки данных.";
+    } elseif (strlen($password) < 8) {
+        $error_msg = "Пароль должен содержать минимум 8 символов.";
+    } elseif (!preg_match('/[0-9]/', $password)) {
+        $error_msg = "Пароль должен содержать хотя бы одну цифру.";
+    } elseif (!preg_match('/[a-zA-Z]/', $password)) {
+        $error_msg = "Пароль должен содержать хотя бы одну букву (латиница).";
+    } else {
+        // Проверка уникальности email
+        $stmt = $pdo->prepare("SELECT id FROM users WHERE email = ?");
+        $stmt->execute([$email]);
+        if ($stmt->fetch()) {
+            $error_msg = "Email уже зарегистрирован.";
+        } else {
+            // Регистрация
+            $hashed = password_hash($password, PASSWORD_DEFAULT);
+            $stmt = $pdo->prepare("INSERT INTO users (fullname, email, password) VALUES (?, ?, ?)");
+            if ($stmt->execute([$fullname, $email, $hashed])) {
+                $_SESSION['user_id'] = $pdo->lastInsertId();
+                $_SESSION['fullname'] = $fullname;
+                $_SESSION['is_admin'] = 0;
+                
+                // Успех - редирект на предыдущую страницу
+                $redirect = isset($_SERVER['HTTP_REFERER']) ? $_SERVER['HTTP_REFERER'] : 'index.php';
+                header("Location: " . $redirect);
+                exit;
+            } else {
+                $error_msg = "Ошибка регистрации. Попробуйте позже.";
+            }
+        }
+    }
+}
+
+// Если есть ошибка - сохраняем в сессию и редиректим обратно
+if (!empty($error_msg)) {
+    $_SESSION['reg_error'] = $error_msg;
+    $_SESSION['reg_fullname'] = $old_fullname;
+    $_SESSION['reg_email'] = $old_email;
+    
+    $redirect = isset($_SERVER['HTTP_REFERER']) ? $_SERVER['HTTP_REFERER'] : 'index.php';
+    header("Location: " . $redirect . "#registerModal");
+    exit;
+}
+
+// Если что-то пошло не так (не POST и не ошибка) - на главную
+header("Location: index.php");
+exit;
+```
+
+---
+
+### **logout.php**
+```php
+<?php
+session_start();
+session_destroy();
+header("Location: index.php");
+exit;
+```
+
+---
+
+### **profile.php**
+```php
+<?php
+require_once 'includes/db.php';
+session_start();
+
+if(!isset($_SESSION['user_id'])) {
+    header("Location: index.php");
+    exit;
+}
+
+$user_id = $_SESSION['user_id'];
+$stmt = $pdo->prepare("SELECT * FROM orders WHERE user_id = ? ORDER BY id DESC");
+$stmt->execute([$user_id]);
+$orders = $stmt->fetchAll();
+
+$statuses = [
+    'new' => 'Новый',
+    'processing' => 'В обработке',
+    'shipped' => 'Отправлен',
+    'delivered' => 'Доставлен',
+    'cancelled' => 'Отменён'
+];
+?>
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Личный кабинет | АВТОМАТИКА</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
+    <style>
+        .page-header {
+            background: linear-gradient(135deg, #1a1a2e 0%, #16213e 100%);
+            color: white;
+            padding: 40px 0;
+            margin-bottom: 40px;
+            text-align: center;
+        }
+        .profile-card {
+            background: white;
+            border-radius: 16px;
+            padding: 25px;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.05);
+            margin-bottom: 30px;
+        }
+        .orders-table {
+            background: white;
+            border-radius: 16px;
+            overflow: hidden;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.05);
+        }
+        .orders-table th {
+            background: #f8f9fa;
+            padding: 15px;
+        }
+        .orders-table td {
+            padding: 15px;
+            vertical-align: middle;
+        }
+        .badge-status {
+            padding: 6px 12px;
+            border-radius: 30px;
+            font-size: 0.85rem;
+        }
+        @media (max-width: 768px) {
+            .orders-table th, .orders-table td { font-size: 12px; padding: 10px; }
+        }
+    </style>
+</head>
+<body>
+<?php include 'includes/navbar.php'; ?>
+
+<div class="page-header">
+    <div class="container">
+        <h1>Личный кабинет</h1>
+        <p class="lead">Здравствуйте, <?= htmlspecialchars($_SESSION['fullname']) ?>!</p>
+    </div>
+</div>
+
+<div class="container mb-5">
+    <div class="profile-card">
+        <h4><i class="bi bi-person-circle"></i> Информация об аккаунте</h4>
+        <p><strong>Email:</strong> <?= htmlspecialchars($_SESSION['email'] ?? 'Не указан') ?></p>
+        <p><strong>Зарегистрирован:</strong> <?= date('d.m.Y') ?></p>
+        <a href="logout.php" class="btn btn-outline-danger">
+            <i class="bi bi-box-arrow-right"></i> Выйти
+        </a>
+    </div>
+    
+    <h3 class="mb-3"><i class="bi bi-truck"></i> Мои заказы</h3>
+    
+    <?php if(count($orders) == 0): ?>
+        <div class="profile-card text-center">
+            <i class="bi bi-inbox" style="font-size: 3rem; color: #6c757d;"></i>
+            <p class="mt-2">У вас пока нет заказов</p>
+            <a href="catalog.php" class="btn btn-primary">Перейти в каталог</a>
+        </div>
+    <?php else: ?>
+        <div class="orders-table">
+            <table class="table mb-0">
+                <thead>
+                    <tr>
+                        <th>№ заказа</th>
+                        <th>Дата</th>
+                        <th>Сумма</th>
+                        <th>Статус</th>
+                        <th></th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <?php foreach($orders as $order): ?>
+                    <tr>
+                        <td class="fw-bold">#<?= $order['id'] ?></td>
+                        <td><?= date('d.m.Y H:i', strtotime($order['order_date'])) ?></td>
+                        <td class="fw-bold text-primary"><?= number_format($order['total_amount'], 0, '.', ' ') ?> ₽</td>
+                        <td>
+                            <?php
+                            $status_class = [
+                                'new' => 'bg-primary',
+                                'processing' => 'bg-warning',
+                                'shipped' => 'bg-info',
+                                'delivered' => 'bg-success',
+                                'cancelled' => 'bg-danger'
+                            ];
+                            ?>
+                            <span class="badge-status <?= $status_class[$order['status']] ?? 'bg-secondary' ?> text-white">
+                                <?= $statuses[$order['status']] ?? $order['status'] ?>
+                            </span>
+                        </td>
+                        <td>
+                            <a href="order_detail.php?id=<?= $order['id'] ?>" class="btn btn-sm btn-outline-primary">
+                                <i class="bi bi-eye"></i> Детали
+                            </a>
+                        </td>
+                    </tr>
+                    <?php endforeach; ?>
+                </tbody>
+            </table>
+        </div>
+    <?php endif; ?>
+</div>
+
+<?php include 'includes/footer.php'; ?>
+<?php include 'includes/auth_modals.php'; ?>
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+</body>
+</html>
+```
+
+---
+
+### **order_detail.php**
+```php
+<?php
+require_once 'includes/db.php';
+session_start();
+
+if(!isset($_SESSION['user_id'])) {
+    header("Location: index.php");
+    exit;
+}
+
+$order_id = (int)$_GET['id'];
+
+$stmt = $pdo->prepare("SELECT * FROM orders WHERE id = ? AND user_id = ?");
+$stmt->execute([$order_id, $_SESSION['user_id']]);
+$order = $stmt->fetch(PDO::FETCH_ASSOC);
+
+if(!$order) {
+    die("Заказ не найден или у вас нет доступа.");
+}
+
+$items = $pdo->prepare("
+    SELECT oi.*, p.name, p.part_number, p.brand 
+    FROM order_items oi 
+    LEFT JOIN products p ON oi.product_id = p.id 
+    WHERE oi.order_id = ?
+");
+$items->execute([$order_id]);
+$order_items = $items->fetchAll(PDO::FETCH_ASSOC);
+
+$statuses = [
+    'new' => 'Новый',
+    'processing' => 'В обработке',
+    'shipped' => 'Отправлен',
+    'delivered' => 'Доставлен',
+    'cancelled' => 'Отменён'
+];
+
+$status_class = [
+    'new' => 'bg-primary',
+    'processing' => 'bg-warning',
+    'shipped' => 'bg-info',
+    'delivered' => 'bg-success',
+    'cancelled' => 'bg-danger'
+];
+?>
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Заказ #<?= $order_id ?> | АВТОМАТИКА</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
+    <style>
+        .page-header {
+            background: linear-gradient(135deg, #1a1a2e 0%, #16213e 100%);
+            color: white;
+            padding: 40px 0;
+            margin-bottom: 40px;
+            text-align: center;
+        }
+        .order-card {
+            background: white;
+            border-radius: 16px;
+            padding: 25px;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.05);
+            margin-bottom: 30px;
+        }
+        .order-table {
+            background: white;
+            border-radius: 16px;
+            overflow: hidden;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.05);
+        }
+        .order-table th {
+            background: #f8f9fa;
+            padding: 15px;
+        }
+        .order-table td {
+            padding: 15px;
+            vertical-align: middle;
+        }
+    </style>
+</head>
+<body>
+<?php include 'includes/navbar.php'; ?>
+
+<div class="page-header">
+    <div class="container">
+        <h1>Заказ #<?= $order_id ?></h1>
+        <p>от <?= date('d.m.Y H:i', strtotime($order['order_date'])) ?></p>
+    </div>
+</div>
+
+<div class="container mb-5">
+    <!-- Информация о заказе -->
+    <div class="order-card">
+        <div class="row">
+            <div class="col-md-6">
+                <h5><i class="bi bi-info-circle"></i> Информация о заказе</h5>
+                <p><strong>Статус:</strong> 
+                    <span class="badge <?= $status_class[$order['status']] ?? 'bg-secondary' ?> p-2">
+                        <?= $statuses[$order['status']] ?? $order['status'] ?>
+                    </span>
+                </p>
+                <p><strong>Дата заказа:</strong> <?= date('d.m.Y H:i', strtotime($order['order_date'])) ?></p>
+            </div>
+            <div class="col-md-6">
+                <h5><i class="bi bi-geo-alt"></i> Данные доставки</h5>
+                <p><strong>Адрес:</strong> <?= htmlspecialchars($order['delivery_address']) ?></p>
+                <p><strong>Телефон:</strong> <?= htmlspecialchars($order['phone']) ?></p>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Товары в заказе -->
+    <h3 class="mb-3"><i class="bi bi-box-seam"></i> Товары</h3>
+    <div class="order-table">
+        <table class="table mb-0">
+            <thead>
+                <tr>
+                    <th>Товар</th>
+                    <th>Артикул</th>
+                    <th>Бренд</th>
+                    <th>Цена</th>
+                    <th>Кол-во</th>
+                    <th>Сумма</th>
+                </tr>
+            </thead>
+            <tbody>
+                <?php foreach($order_items as $item): ?>
+                <tr>
+                    <td><?= htmlspecialchars($item['name']) ?></td>
+                    <td><?= htmlspecialchars($item['part_number'] ?? '—') ?></td>
+                    <td><?= htmlspecialchars($item['brand'] ?? '—') ?></td>
+                    <td><?= number_format($item['price'], 0, '.', ' ') ?> ₽</td>
+                    <td><?= $item['quantity'] ?></td>
+                    <td class="fw-bold"><?= number_format($item['price'] * $item['quantity'], 0, '.', ' ') ?> ₽</td>
+                </tr>
+                <?php endforeach; ?>
+            </tbody>
+            <tfoot>
+                <tr class="fw-bold">
+                    <td colspan="5" class="text-end">Итого:</td>
+                    <td class="text-primary fs-5"><?= number_format($order['total_amount'], 0, '.', ' ') ?> ₽</td>
+                </tr>
+            </tfoot>
+        </table>
+    </div>
+    
+    <div class="mt-4 text-center">
+        <a href="profile.php" class="btn btn-outline-secondary">
+            <i class="bi bi-arrow-left"></i> Вернуться в личный кабинет
+        </a>
+        <a href="catalog.php" class="btn btn-primary">
+            <i class="bi bi-cart"></i> Продолжить покупки
+        </a>
+    </div>
+</div>
+
+<?php include 'includes/footer.php'; ?>
+<?php include 'includes/auth_modals.php'; ?>
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+</body>
+</html>
+```
+
+---
+
+### **privacy.php**
+```php
+<?php
+require_once 'includes/db.php';
+session_start();
+?>
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Политика конфиденциальности | АВТОМАТИКА</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
+    <style>
+        body {
+            background: #f8f9fa;
+        }
+        .page-header {
+            background: linear-gradient(135deg, #1a1a2e 0%, #16213e 100%);
+            color: white;
+            padding: 50px 0;
+            margin-bottom: 40px;
+            text-align: center;
+        }
+        .page-header h1 {
+            font-size: 2.5rem;
+            font-weight: 700;
+            margin-bottom: 10px;
+        }
+        .page-header p {
+            font-size: 1.1rem;
+            opacity: 0.9;
+        }
+        .privacy-card {
+            background: white;
+            border-radius: 20px;
+            padding: 40px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.05);
+            margin-bottom: 40px;
+        }
+        .privacy-card h2 {
+            font-size: 1.6rem;
+            font-weight: 600;
+            color: #1a1a2e;
+            margin-top: 30px;
+            margin-bottom: 15px;
+            padding-bottom: 10px;
+            border-bottom: 2px solid #0d6efd;
+            display: inline-block;
+        }
+        .privacy-card h3 {
+            font-size: 1.3rem;
+            font-weight: 600;
+            color: #333;
+            margin-top: 25px;
+            margin-bottom: 10px;
+        }
+        .privacy-card p {
+            font-size: 1rem;
+            line-height: 1.6;
+            color: #444;
+            margin-bottom: 15px;
+        }
+        .privacy-card ul, .privacy-card ol {
+            margin-bottom: 15px;
+            padding-left: 25px;
+        }
+        .privacy-card li {
+            margin-bottom: 8px;
+            line-height: 1.5;
+            color: #444;
+        }
+        .privacy-card .highlight {
+            background: #f0f7ff;
+            padding: 15px 20px;
+            border-radius: 12px;
+            border-left: 4px solid #0d6efd;
+            margin: 20px 0;
+        }
+        .privacy-card .contact-block {
+            background: #f8f9fa;
+            padding: 25px;
+            border-radius: 16px;
+            margin-top: 30px;
+            text-align: center;
+        }
+        .last-updated {
+            text-align: right;
+            font-size: 0.85rem;
+            color: #888;
+            margin-top: 30px;
+            padding-top: 20px;
+            border-top: 1px solid #eee;
+        }
+        @media (max-width: 768px) {
+            .privacy-card { padding: 20px; }
+            .privacy-card h2 { font-size: 1.3rem; }
+            .privacy-card h3 { font-size: 1.1rem; }
+        }
+    </style>
+</head>
+<body>
+<?php include 'includes/navbar.php'; ?>
+
+<!-- Заголовок страницы -->
+<div class="page-header">
+    <div class="container">
+        <h1><i class="bi bi-shield-check"></i> Политика конфиденциальности</h1>
+        <p>Как мы обрабатываем и защищаем ваши персональные данные</p>
+    </div>
+</div>
+
+<div class="container mb-5">
+    <div class="privacy-card">
+        
+       
+
+        <h2>1. Общие положения</h2>
+        <p>1.1. Настоящая Политика конфиденциальности (далее — «Политика») разработана в соответствии с Федеральным законом от 27 июля 2006 г. № 152-ФЗ «О персональных данных» и определяет порядок обработки и защиты персональных данных Пользователей сайта Интернет-магазина «АВТОМАТИКА» (далее — «Сайт»).</p>
+        <p>1.2. Использование Сайта, включая оформление заказа, регистрацию и заполнение любых форм на Сайте, означает безоговорочное согласие Пользователя с условиями обработки его персональных данных.</p>
+        <p>1.3. Настоящая Политика применяется исключительно к Сайту интернет-магазина «АВТОМАТИКА» и не распространяется на сайты третьих лиц.</p>
+
+        <h2>2. Какие данные мы собираем</h2>
+        <p>2.1. Оператор может обрабатывать следующие персональные данные Пользователей:</p>
+        <ul>
+            <li>Фамилия, имя, отчество</li>
+            <li>Адрес электронной почты (e-mail)</li>
+            <li>Номер телефона</li>
+            <li>Адрес доставки товаров</li>
+            <li>Данные о совершенных заказах</li>
+            <li>IP-адрес, данные файлов cookie, информация о браузере</li>
+        </ul>
+        <p>2.2. Данные банковских карт <strong>не сохраняются</strong> на серверах Оператора и обрабатываются только через сторонние сертифицированные платёжные системы.</p>
+
+        <h2>3. Цели обработки данных</h2>
+        <p>3.1. Персональные данные Пользователей обрабатываются для следующих целей:</p>
+        <ul>
+            <li>Оформление, обработка и выполнение заказов</li>
+            <li>Регистрация Пользователя на Сайте</li>
+            <li>Связь с Пользователем по вопросам заказа</li>
+            <li>Улучшение качества обслуживания</li>
+            <li>Направление информационных сообщений (только при согласии)</li>
+        </ul>
+
+        <h2>4. Передача данных третьим лицам</h2>
+        <p>4.1. Оператор вправе передавать персональные данные третьим лицам исключительно в целях исполнения заказа Пользователя, включая: службы доставки, платежные системы.</p>
+        <p>4.2. Оператор не продает и не передает персональные данные Пользователей третьим лицам без их согласия, за исключением случаев, предусмотренных законодательством РФ.</p>
+
+        <h2>5. Хранение и защита данных</h2>
+        <p>5.1. Персональные данные Пользователей хранятся на защищенных серверах на территории Российской Федерации.</p>
+        <p>5.2. Оператор принимает следующие меры для защиты данных:</p>
+        <ul>
+            <li>Современные средства защиты информации</li>
+            <li>Защищенный протокол передачи данных SSL/TLS</li>
+            <li>Ограничение доступа к персональным данным</li>
+        </ul>
+
+        <h2>6. Права Пользователя</h2>
+        <p>6.1. Пользователь имеет право:</p>
+        <ul>
+            <li>Получать информацию об обработке его персональных данных</li>
+            <li>Требовать уточнения, блокирования или уничтожения своих данных</li>
+            <li>Отозвать согласие на обработку персональных данных</li>
+        </ul>
+
+        <h2>7. Контактная информация</h2>
+        <div class="contact-block">
+            <i class="bi bi-geo-alt-fill" style="font-size: 1.5rem; color: #0d6efd;"></i>
+            <p><strong>Адрес:</strong> г. Стерлитамак, улица Тукаева, 26</p>
+            <i class="bi bi-envelope-fill" style="font-size: 1.5rem; color: #0d6efd;"></i>
+            <p><strong>Email:</strong> info@avtomatika.ru</p>
+            <i class="bi bi-telephone-fill" style="font-size: 1.5rem; color: #0d6efd;"></i>
+            <p><strong>Телефон:</strong> +7 (347) 299-79-19</p>
+        </div>
+
+        <h2>8. Изменение Политики</h2>
+        <p>Оператор вправе вносить изменения в настоящую Политику. Изменения вступают в силу с момента опубликования новой редакции на Сайте.</p>
+
+        <div class="last-updated">
+            <i class="bi bi-clock"></i> Последнее обновление: 24 мая 2026 г.
+        </div>
+    </div>
+</div>
+
+<?php include 'includes/footer.php'; ?>
+<?php include 'includes/auth_modals.php'; ?>
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+</body>
+</html>
+```
+
+---
+
+### **contacts.php**
+```php
+<?php
+require_once 'includes/db.php';
+session_start();
+?>
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Контакты | АВТОМАТИКА</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
+    <style>
+        html, body {
+            height: 100%;
+            margin: 0;
+            padding: 0;
+        }
+        body {
+            display: flex;
+            flex-direction: column;
+        }
+        main {
+            flex: 1 0 auto;
+        }
+        footer {
+            flex-shrink: 0;
+        }
+        .page-header {
+            background: linear-gradient(135deg, #1a1a2e 0%, #16213e 100%);
+            color: white;
+            padding: 40px 0;
+            margin-bottom: 40px;
+            text-align: center;
+        }
+        .contact-card {
+            background: white;
+            border-radius: 16px;
+            padding: 25px;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.05);
+            height: 100%;
+        }
+        .contact-icon {
+            font-size: 2rem;
+            color: #0d6efd;
+            margin-bottom: 15px;
+        }
+    </style>
+</head>
+<body>
+<?php include 'includes/navbar.php'; ?>
+
+<div class="page-header">
+    <div class="container">
+        <h1>Контакты</h1>
+        <p class="lead">Свяжитесь с нами любым удобным способом</p>
+    </div>
+</div>
+
+<main class="container mb-5">
+    <div class="row g-4">
+        <div class="col-md-4">
+            <div class="contact-card text-center">
+                <div class="contact-icon"><i class="bi bi-geo-alt-fill"></i></div>
+                <h4>Адрес</h4>
+                <p>г. Стерлитамак, улица Тукаева, 26</p>
+                <p class="text-muted">Ежедневно 9:00–20:00</p>
+            </div>
+        </div>
+        <div class="col-md-4">
+            <div class="contact-card text-center">
+                <div class="contact-icon"><i class="bi bi-telephone-fill"></i></div>
+                <h4>Телефоны</h4>
+                <p>+7 (347) 299-79-19</p>
+                <p>+7 (960) 800-79-19</p>
+            </div>
+        </div>
+        <div class="col-md-4">
+            <div class="contact-card text-center">
+                <div class="contact-icon"><i class="bi bi-envelope-fill"></i></div>
+                <h4>Email</h4>
+                <p>info@avtomatika.ru</p>
+                <p>support@avtomatika.ru</p>
+            </div>
+        </div>
+    </div>
+    <div class="contact-card mt-4">
+        <h4 class="text-center mb-3">Мы на карте</h4>
+            <div style="position: relative; overflow: hidden; height: 400px; width: 100%; border-radius: 16px;">
+                <script type="text/javascript" charset="utf-8" async 
+            src="https://api-maps.yandex.ru/services/constructor/1.0/js/?um=constructor%3A164167d214211f6a1742d4663a7e7c11bc5f7325d3242b5003fe6ffa25a1c07f&amp;width=100%25&amp;height=400&amp;lang=ru_RU&amp;scroll=true">
+        </script>
+    </div>
+</main>
+    
+</div>
+
+<?php include 'includes/footer.php'; ?>
+<?php include 'includes/auth_modals.php'; ?>
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+</body>
+</html>
+```
+
+---
+
+## 📁 **Папка includes/**
+
+### **db.php**
+```php
+<?php
+$host = 'localhost';
+$dbname = 'autoparts_db';
+$username = 'root';
+$password = '';
+try {
+    $pdo = new PDO("mysql:host=$host;dbname=$dbname;charset=utf8", $username, $password);
+    $pdo->setAttribute(PDO::ATTR_ERRMODE, PDO::ERRMODE_EXCEPTION);
+} catch(PDOException $e) {
+    die("Ошибка подключения: " . $e->getMessage());
+}
+?>
+```
+
+---
+
+### **functions.php**
+```php
+<?php
+function getCartCount() {
+    session_start();
+    if(isset($_SESSION['user_id'])) {
+        // для авторизованного - подсчёт из БД через user_id? упростим: корзина сессии
+        // Лучше использовать таблицу carts с session_id
+    }
+    if(isset($_SESSION['cart'])) {
+        return array_sum($_SESSION['cart']);
+    }
+    return 0;
+}
+?>
+```
+
+---
+
+### **navbar.php**
+```php
+<?php
+// Подсчёт количества товаров в корзине (сессия)
+$cart_count = 0;
+if(isset($_SESSION['cart'])) {
+    foreach($_SESSION['cart'] as $qty) {
+        $cart_count += $qty;
+    }
+}
+?>
+<nav class="navbar navbar-expand-lg navbar-dark bg-dark">
+    <div class="container">
+        <a class="navbar-brand" href="index.php">AutoPartsShop</a>
+        <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarNav">
+            <span class="navbar-toggler-icon"></span>
+        </button>
+        <div class="collapse navbar-collapse" id="navbarNav">
+            <ul class="navbar-nav ms-auto">
+    <?php if(isset($_SESSION['user_id'])): ?>
+        <li class="nav-item"><a class="nav-link" href="profile.php">Личный кабинет</a></li>
+    <?php endif; ?>
+    <li class="nav-item"><a class="nav-link" href="catalog.php">Каталог</a></li>  <!-- НОВАЯ ССЫЛКА -->
+    <li class="nav-item"><a class="nav-link" href="about.php">О нас</a></li>
+    <li class="nav-item"><a class="nav-link" href="contacts.php">Контакты</a></li>
+    <li class="nav-item"><a class="nav-link" href="index.php">Главная</a></li>
+    <li class="nav-item"><a class="nav-link" href="cart.php">Корзина (<?= $cart_count ?>)</a></li>
+    <?php if(isset($_SESSION['user_id'])): ?>
+        <li class="nav-item"><a class="nav-link" href="logout.php">Выход</a></li>
+    <?php else: ?>
+        <li class="nav-item"><a class="nav-link" href="#loginModal">Вход</a></li>
+        <li class="nav-item"><a class="nav-link" href="#registerModal">Регистрация</a></li>
+    <?php endif; ?>
+    <?php if(isset($_SESSION['is_admin']) && $_SESSION['is_admin']): ?>
+    <li class="nav-item">
+        <a class="nav-link text-warning" href="admin/index.php">Админ-панель</a>
+    </li>
+    <?php endif; ?>
+</ul>
+        </div>
+    </div>
+</nav>
+```
+
+---
+
+### **footer.php**
+```php
+<footer class="bg-dark text-white py-4 mt-5">
+
+    <div class="container">
+
+        <div class="row">
+
+            <div class="col-md-4">
+                <h5>AutoParts</h5>
+                <p>Интернет-магазин автозапчастей</p>
+            </div>
+
+            <div class="col-md-4">
+
+                <h5>Навигация</h5>
+
+                <ul class="list-unstyled">
+
+                    <li><a href="about.php" class="text-white">О нас</a></li>
+                    <li><a href="contacts.php" class="text-white">Контакты</a></li>
+                    <li><a href="privacy.php" class="text-white">Политика конфиденциальности</a></li>
+
+                </ul>
+
+            </div>
+
+            <div class="col-md-4">
+                <h5>Контакты</h5>
+                <p>+7 (999) 123-45-67</p>
+                <p>info@autoparts.ru</p>
+            </div>
+
+        </div>
+
+    </div>
+
+</footer>
+```
+
+---
+
+### **auth_modals.php**
+```php
+<?php
+// Модальные окна для входа и регистрации (CSS-only, без JavaScript)
+// Подключать на всех страницах перед закрывающим </body>
+
+// ВАЖНО: сессия уже должна быть запущена на основной странице!
+// Поэтому session_start() здесь НЕ вызываем, только читаем данные
+
+// Получаем данные из сессии (если есть)
+$reg_error = isset($_SESSION['reg_error']) ? $_SESSION['reg_error'] : '';
+$reg_fullname = isset($_SESSION['reg_fullname']) ? $_SESSION['reg_fullname'] : '';
+$reg_email = isset($_SESSION['reg_email']) ? $_SESSION['reg_email'] : '';
+
+$login_error = isset($_SESSION['login_error']) ? $_SESSION['login_error'] : '';
+$login_email = isset($_SESSION['login_email']) ? $_SESSION['login_email'] : '';
+
+// Очищаем сессионные данные после чтения
+unset($_SESSION['reg_error']);
+unset($_SESSION['reg_fullname']);
+unset($_SESSION['reg_email']);
+unset($_SESSION['login_error']);
+unset($_SESSION['login_email']);
+?>
+<style>
+    /* CSS для модальных окон */
+    .modal-overlay {
+        position: fixed;
+        top: 0;
+        left: 0;
+        width: 100%;
+        height: 100%;
+        background: rgba(0,0,0,0.7);
+        backdrop-filter: blur(3px);
+        z-index: 1050;
+        visibility: hidden;
+        opacity: 0;
+        transition: visibility 0.2s, opacity 0.2s;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+    }
+    .modal-overlay:target {
+        visibility: visible;
+        opacity: 1;
+    }
+    .modal-container {
+        background: white;
+        width: 90%;
+        max-width: 450px;
+        border-radius: 16px;
+        box-shadow: 0 20px 35px rgba(0,0,0,0.3);
+        position: relative;
+        padding: 25px 30px 30px;
+        transform: scale(0.95);
+        transition: transform 0.2s ease;
+    }
+    .modal-overlay:target .modal-container {
+        transform: scale(1);
+    }
+    .modal-close {
+        position: absolute;
+        top: 15px;
+        right: 20px;
+        font-size: 28px;
+        font-weight: bold;
+        text-decoration: none;
+        color: #aaa;
+        line-height: 1;
+    }
+    .modal-close:hover {
+        color: black;
+    }
+    .modal-container h3 {
+        margin-bottom: 20px;
+        text-align: center;
+        font-weight: 600;
+    }
+    .form-group {
+        margin-bottom: 18px;
+    }
+    .form-group label {
+        display: block;
+        margin-bottom: 6px;
+        font-weight: 500;
+    }
+    .form-group input {
+        width: 100%;
+        padding: 10px 12px;
+        border: 1px solid #ccc;
+        border-radius: 8px;
+        font-size: 16px;
+        box-sizing: border-box;
+    }
+    .btn-modal {
+        width: 100%;
+        padding: 12px;
+        background: #0d6efd;
+        color: white;
+        border: none;
+        border-radius: 8px;
+        font-size: 18px;
+        font-weight: 600;
+        cursor: pointer;
+        transition: background 0.2s;
+    }
+    .btn-modal:hover {
+        background: #0b5ed7;
+    }
+    .modal-footer-link {
+        text-align: center;
+        margin-top: 15px;
+        font-size: 14px;
+    }
+    .modal-footer-link a {
+        text-decoration: none;
+        color: #0d6efd;
+    }
+    .modal-footer-link a:hover {
+        text-decoration: underline;
+    }
+    .alert-error {
+        background: #f8d7da;
+        color: #721c24;
+        padding: 10px;
+        border-radius: 8px;
+        margin-bottom: 15px;
+        font-size: 14px;
+        text-align: center;
+    }
+    .checkbox-group {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+    }
+    .checkbox-group input {
+        width: auto;
+    }
+    .checkbox-group label {
+        margin-bottom: 0;
+        font-weight: normal;
+    }
+</style>
+
+<!-- МОДАЛЬНОЕ ОКНО ВХОДА -->
+<div id="loginModal" class="modal-overlay">
+    <div class="modal-container">
+        <a href="#" class="modal-close">&times;</a>
+        <h3>Вход в личный кабинет</h3>
+        <?php if ($login_error == 1): ?>
+            <div class="alert-error">Неверный email или пароль</div>
+        <?php endif; ?>
+        <form action="login.php" method="POST">
+            <div class="form-group">
+                <label>Email</label>
+                <input type="email" name="email" value="<?= htmlspecialchars($login_email) ?>" required>
+            </div>
+            <div class="form-group">
+                <label>Пароль</label>
+                <input type="password" name="password" required>
+            </div>
+            <button type="submit" class="btn-modal">Войти</button>
+            <div class="modal-footer-link">
+                Нет аккаунта? <a href="#registerModal">Зарегистрироваться</a>
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- МОДАЛЬНОЕ ОКНО РЕГИСТРАЦИИ -->
+<div id="registerModal" class="modal-overlay">
+    <div class="modal-container">
+        <a href="#" class="modal-close">&times;</a>
+        <h3>Регистрация</h3>
+        <?php if (!empty($reg_error)): ?>
+            <div class="alert-error"><?= htmlspecialchars($reg_error) ?></div>
+        <?php endif; ?>
+        <form action="register.php" method="POST">
+            <div class="form-group">
+                <label>ФИО</label>
+                <input type="text" name="fullname" value="<?= htmlspecialchars($reg_fullname) ?>" required>
+            </div>
+            <div class="form-group">
+                <label>Email</label>
+                <input type="email" name="email" value="<?= htmlspecialchars($reg_email) ?>" required>
+            </div>
+            <div class="form-group">
+                <label>Пароль (мин. 8 симв., цифра и буква)</label>
+                <input type="password" name="password" required>
+            </div>
+            <div class="form-group">
+                <label>Подтверждение пароля</label>
+                <input type="password" name="confirm_password" required>
+            </div>
+            <div class="form-group checkbox-group">
+                <input type="checkbox" name="agree_privacy" id="agree_privacy" required>
+                <label for="agree_privacy">Я согласен с <a href="privacy.php" target="_blank">политикой обработки персональных данных</a></label>
+            </div>
+            <button type="submit" class="btn-modal">Зарегистрироваться</button>
+            <div class="modal-footer-link">
+                Уже есть аккаунт? <a href="#loginModal">Войти</a>
+            </div>
+        </form>
+    </div>
+</div>
+```
+
+---
+
+## 📁 **Папка admin/**
+
+### **index.php**
+```php
+<?php
+session_start();
+require_once '../includes/db.php';
+
+// Если не админ - редирект на страницу входа
+if(!isset($_SESSION['is_admin']) || ($_SESSION['is_admin'] != 1 && $_SESSION['is_admin'] !== true)) {
+    header("Location: login.php");
+    exit;
+}
+
+$total_products = $pdo->query("SELECT COUNT(*) FROM products")->fetchColumn();
+$total_orders = $pdo->query("SELECT COUNT(*) FROM orders")->fetchColumn();
+$total_users = $pdo->query("SELECT COUNT(*) FROM users")->fetchColumn();
+$new_orders = $pdo->query("SELECT COUNT(*) FROM orders WHERE status = 'new'")->fetchColumn();
+$total_revenue = $pdo->query("SELECT SUM(total_amount) FROM orders WHERE status != 'cancelled'")->fetchColumn();
+$recent_orders = $pdo->query("SELECT o.*, u.fullname FROM orders o LEFT JOIN users u ON o.user_id = u.id ORDER BY o.id DESC LIMIT 5")->fetchAll();
+?>
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Панель управления | АВТОМАТИКА Админ</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
+    <style>
+        body { background: #f0f2f5; }
+        .admin-header { background: linear-gradient(135deg, #1a1a2e 0%, #16213e 100%); color: white; padding: 20px 0; margin-bottom: 30px; }
+        .stat-card { background: white; border-radius: 16px; padding: 20px; box-shadow: 0 5px 15px rgba(0,0,0,0.05); transition: 0.2s; height: 100%; }
+        .stat-card:hover { transform: translateY(-3px); }
+        .stat-icon { font-size: 2.5rem; color: #0d6efd; margin-bottom: 10px; }
+        .stat-number { font-size: 2rem; font-weight: bold; }
+        .sidebar { background: #1a1a2e; min-height: calc(100vh - 80px); border-radius: 16px; padding: 20px 0; }
+        .sidebar .nav-link { color: rgba(255,255,255,0.8); padding: 12px 20px; margin: 4px 0; border-radius: 10px; }
+        .sidebar .nav-link:hover, .sidebar .nav-link.active { background: #0d6efd; color: white; }
+        .sidebar .nav-link i { margin-right: 10px; width: 24px; }
+        .content-area { background: white; border-radius: 16px; padding: 25px; box-shadow: 0 5px 15px rgba(0,0,0,0.05); }
+        .table-custom th { background: #f8f9fa; border-bottom: 2px solid #dee2e6; }
+    </style>
+</head>
+<body>
+    <div class="admin-header">
+        <div class="container">
+            <div class="d-flex justify-content-between align-items-center">
+                <div>
+                    <h2><i class="bi bi-shield-lock-fill"></i> Админ-панель</h2>
+                    <p class="mb-0">Здравствуйте, <?= htmlspecialchars($_SESSION['fullname']) ?></p>
+                </div>
+                <a href="logout.php" class="btn btn-outline-light">
+                    <i class="bi bi-box-arrow-right"></i> Выход
+                </a>
+            </div>
+        </div>
+    </div>
+    
+    <div class="container mb-5">
+        <div class="row g-4">
+            <div class="col-md-3">
+                <div class="sidebar">
+                    <nav class="nav flex-column">
+                        <a class="nav-link active" href="index.php"><i class="bi bi-speedometer2"></i> Главная</a>
+                        <a class="nav-link" href="products.php"><i class="bi bi-box-seam"></i> Товары</a>
+                        <a class="nav-link" href="orders.php"><i class="bi bi-truck"></i> Заказы</a>
+                        <a class="nav-link" href="../index.php" target="_blank"><i class="bi bi-globe"></i> Перейти на сайт</a>
+                    </nav>
+                </div>
+            </div>
+            
+            <div class="col-md-9">
+                <div class="row g-4 mb-4">
+                    <div class="col-md-3 col-6">
+                        <div class="stat-card text-center">
+                            <div class="stat-icon"><i class="bi bi-box-seam"></i></div>
+                            <div class="stat-number"><?= $total_products ?></div>
+                            <div class="text-muted">Товаров</div>
+                        </div>
+                    </div>
+                    <div class="col-md-3 col-6">
+                        <div class="stat-card text-center">
+                            <div class="stat-icon"><i class="bi bi-truck"></i></div>
+                            <div class="stat-number"><?= $total_orders ?></div>
+                            <div class="text-muted">Заказов</div>
+                        </div>
+                    </div>
+                    <div class="col-md-3 col-6">
+                        <div class="stat-card text-center">
+                            <div class="stat-icon"><i class="bi bi-people"></i></div>
+                            <div class="stat-number"><?= $total_users ?></div>
+                            <div class="text-muted">Пользователей</div>
+                        </div>
+                    </div>
+                    <div class="col-md-3 col-6">
+                        <div class="stat-card text-center">
+                            <div class="stat-icon"><i class="bi bi-currency-ruble"></i></div>
+                            <div class="stat-number"><?= number_format($total_revenue ?? 0, 0, '.', ' ') ?></div>
+                            <div class="text-muted">Выручка</div>
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="content-area">
+                    <div class="d-flex justify-content-between align-items-center mb-3">
+                        <h4><i class="bi bi-clock-history"></i> Последние заказы</h4>
+                        <a href="orders.php" class="btn btn-sm btn-outline-primary">Все заказы →</a>
+                    </div>
+                    <?php if(empty($recent_orders)): ?>
+                        <p class="text-muted text-center">Нет заказов</p>
+                    <?php else: ?>
+                        <div class="table-responsive">
+                            <table class="table table-custom">
+                                <thead>
+                                    <tr><th>№</th><th>Покупатель</th><th>Сумма</th><th>Статус</th><th></th></tr>
+                                </thead>
+                                <tbody>
+                                    <?php foreach($recent_orders as $order): ?>
+                                    <tr>
+                                        <td class="fw-bold">#<?= $order['id'] ?></td>
+                                        <td><?= htmlspecialchars($order['fullname'] ?? 'Гость') ?></td>
+                                        <td class="fw-bold"><?= number_format($order['total_amount'], 0, '.', ' ') ?> ₽</td>
+                                        <td><span class="badge bg-<?= $order['status'] == 'new' ? 'danger' : 'secondary' ?>"><?= $order['status'] ?></span></td>
+                                        <td><a href="order_detail.php?id=<?= $order['id'] ?>" class="btn btn-sm btn-primary">Детали</a></td>
+                                    </tr>
+                                    <?php endforeach; ?>
+                                </tbody>
+                             </table>
+                        </div>
+                    <?php endif; ?>
+                </div>
+            </div>
+        </div>
+    </div>
+</body>
+</html>
+```
+
+---
+
+### **login.php** (админ)
+```php
+<?php
+session_start();
+require_once '../includes/db.php';
+
+
+if(!isset($_SESSION['is_admin']) || ($_SESSION['is_admin'] != 1 && $_SESSION['is_admin'] !== true)) {
+    header("Location: login.php");
+    exit;
+}
+
+$error = '';
+if($_SERVER['REQUEST_METHOD'] == 'POST') {
+    $email = trim($_POST['email']);
+    $password = $_POST['password'];
+    
+    $stmt = $pdo->prepare("SELECT * FROM users WHERE email = ? AND is_admin = 1");
+    $stmt->execute([$email]);
+    $admin = $stmt->fetch();
+    
+    if($admin && password_verify($password, $admin['password'])) {
+        $_SESSION['user_id'] = $admin['id'];
+        $_SESSION['fullname'] = $admin['fullname'];
+        $_SESSION['is_admin'] = true;
+        header("Location: index.php");
+        exit;
+    } else {
+        $error = "Неверный email или пароль, или у вас нет прав администратора";
+    }
+}
+?>
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Вход в админ-панель | АВТОМАТИКА</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
+    <style>
+        body {
+            background: linear-gradient(135deg, #1a1a2e 0%, #16213e 100%);
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+        }
+        .login-card {
+            background: white;
+            border-radius: 20px;
+            padding: 40px;
+            box-shadow: 0 20px 40px rgba(0,0,0,0.2);
+            max-width: 450px;
+            width: 100%;
+            margin: 0 auto;
+        }
+        .login-card h2 {
+            text-align: center;
+            margin-bottom: 30px;
+            color: #1a1a2e;
+        }
+        .login-icon {
+            text-align: center;
+            font-size: 3rem;
+            color: #0d6efd;
+            margin-bottom: 20px;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="login-card">
+            <div class="login-icon">
+                <i class="bi bi-shield-lock-fill"></i>
+            </div>
+            <h2>Вход в админ-панель</h2>
+            <?php if($error): ?>
+                <div class="alert alert-danger"><?= $error ?></div>
+            <?php endif; ?>
+            <form method="POST">
+                <div class="mb-3">
+                    <label class="form-label">Email</label>
+                    <input type="email" name="email" class="form-control" required autofocus>
+                </div>
+                <div class="mb-3">
+                    <label class="form-label">Пароль</label>
+                    <input type="password" name="password" class="form-control" required>
+                </div>
+                <button type="submit" class="btn btn-primary w-100 py-2">
+                    <i class="bi bi-box-arrow-in-right"></i> Войти
+                </button>
+            </form>
+            <div class="text-center mt-3">
+                <a href="../index.php" class="text-decoration-none">
+                    <i class="bi bi-arrow-left"></i> Вернуться на сайт
+                </a>
+            </div>
+        </div>
+    </div>
+</body>
+</html>
+```
+
+---
+
+### **logout.php** (админ)
+```php
+<?php
+session_start();
+session_destroy();
+header("Location: ../index.php");
+exit;
+```
+
+---
+
+### **orders.php** (админ)
+```php
+<?php
+session_start();
+require_once '../includes/db.php';
+
+if(!isset($_SESSION['is_admin']) || ($_SESSION['is_admin'] != 1 && $_SESSION['is_admin'] !== true)) {
+    header("Location: login.php");
+    exit;
+}
+
+// Обновление статуса заказа
+if(isset($_POST['update_status'])) {
+    $order_id = (int)$_POST['order_id'];
+    $status = $_POST['status'];
+    $stmt = $pdo->prepare("UPDATE orders SET status = ? WHERE id = ?");
+    $stmt->execute([$status, $order_id]);
+    header("Location: orders.php");
+    exit;
+}
+
+$orders = $pdo->query("SELECT o.*, u.fullname, u.email FROM orders o LEFT JOIN users u ON o.user_id = u.id ORDER BY o.id DESC")->fetchAll();
+
+$statuses = [
+    'new' => 'Новый',
+    'processing' => 'В обработке',
+    'shipped' => 'Отправлен',
+    'delivered' => 'Доставлен',
+    'cancelled' => 'Отменён'
+];
+?>
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Управление заказами | Админ-панель</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
+    <style>
+        body { background: #f0f2f5; }
+        .admin-header { background: linear-gradient(135deg, #1a1a2e 0%, #16213e 100%); color: white; padding: 20px 0; margin-bottom: 30px; }
+        .sidebar { background: #1a1a2e; min-height: calc(100vh - 80px); border-radius: 16px; padding: 20px 0; }
+        .sidebar .nav-link { color: rgba(255,255,255,0.8); padding: 12px 20px; margin: 4px 0; border-radius: 10px; }
+        .sidebar .nav-link:hover, .sidebar .nav-link.active { background: #0d6efd; color: white; }
+        .sidebar .nav-link i { margin-right: 10px; width: 24px; }
+        .content-area { background: white; border-radius: 16px; padding: 25px; box-shadow: 0 5px 15px rgba(0,0,0,0.05); }
+        .table-custom th { background: #f8f9fa; border-bottom: 2px solid #dee2e6; }
+        .status-select { width: 140px; display: inline-block; }
+    </style>
+</head>
+<body>
+    <div class="admin-header">
+        <div class="container">
+            <div class="d-flex justify-content-between align-items-center">
+                <h2><i class="bi bi-truck"></i> Управление заказами</h2>
+                <div>
+                    <a href="index.php" class="btn btn-outline-light me-2"><i class="bi bi-speedometer2"></i> Панель</a>
+                    <a href="logout.php" class="btn btn-outline-light"><i class="bi bi-box-arrow-right"></i> Выход</a>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <div class="container mb-5">
+        <div class="row g-4">
+            <div class="col-md-3">
+                <div class="sidebar">
+                    <nav class="nav flex-column">
+                        <a class="nav-link" href="index.php"><i class="bi bi-speedometer2"></i> Главная</a>
+                        <a class="nav-link" href="products.php"><i class="bi bi-box-seam"></i> Товары</a>
+                        <a class="nav-link active" href="orders.php"><i class="bi bi-truck"></i> Заказы</a>
+                        <a class="nav-link" href="../index.php" target="_blank"><i class="bi bi-globe"></i> Перейти на сайт</a>
+                    </nav>
+                </div>
+            </div>
+            
+            <div class="col-md-9">
+                <div class="content-area">
+                    <h4 class="mb-4">Список заказов</h4>
+                    
+                    <div class="table-responsive">
+                        <table class="table table-custom">
+                            <thead>
+                                <tr>
+                                    <th>№</th>
+                                    <th>Покупатель</th>
+                                    <th>Сумма</th>
+                                    <th>Дата</th>
+                                    <th>Статус</th>
+                                    <th>Действия</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <?php foreach($orders as $order): ?>
+                                <tr>
+                                    <td class="fw-bold">#<?= $order['id'] ?></td>
+                                    <td>
+                                        <?= htmlspecialchars($order['fullname'] ?? 'Гость') ?><br>
+                                        <small class="text-muted"><?= htmlspecialchars($order['email'] ?? '—') ?></small>
+                                    </td>
+                                    <td class="fw-bold text-primary"><?= number_format($order['total_amount'], 0, '.', ' ') ?> ₽</td>
+                                    <td><?= date('d.m.Y H:i', strtotime($order['order_date'])) ?></td>
+                                    <td>
+                                        <form method="POST" style="display: inline-flex; gap: 5px;">
+                                            <input type="hidden" name="order_id" value="<?= $order['id'] ?>">
+                                            <select name="status" class="form-select form-select-sm status-select">
+                                                <?php foreach($statuses as $key => $label): ?>
+                                                    <option value="<?= $key ?>" <?= $order['status'] == $key ? 'selected' : '' ?>><?= $label ?></option>
+                                                <?php endforeach; ?>
+                                            </select>
+                                            <button type="submit" name="update_status" class="btn btn-sm btn-primary">
+                                                <i class="bi bi-check"></i>
+                                            </button>
+                                        </form>
+                                    </td>
+                                    <td>
+                                        <a href="order_detail.php?id=<?= $order['id'] ?>" class="btn btn-sm btn-outline-primary">
+                                            <i class="bi bi-eye"></i> Детали
+                                        </a>
+                                    </td>
+                                </tr>
+                                <?php endforeach; ?>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</body>
+</html>
+```
+
+---
+
+### **products.php** (админ)
+```php
+<?php
+session_start();
+require_once '../includes/db.php';
+
+if(!isset($_SESSION['is_admin']) || ($_SESSION['is_admin'] != 1 && $_SESSION['is_admin'] !== true)) {
+    header("Location: login.php");
+    exit;
+}
+
+// Удаление товара
+if(isset($_GET['delete'])) {
+    $id = (int)$_GET['delete'];
+    $pdo->prepare("DELETE FROM products WHERE id = ?")->execute([$id]);
+    header("Location: products.php");
+    exit;
+}
+
+$stmt = $pdo->query("SELECT p.*, c.name as cat_name FROM products p LEFT JOIN categories c ON p.category_id = c.id ORDER BY p.id DESC");
+$products = $stmt->fetchAll();
+?>
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Управление товарами | Админ-панель</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
+    <style>
+        body { background: #f0f2f5; }
+        .admin-header { background: linear-gradient(135deg, #1a1a2e 0%, #16213e 100%); color: white; padding: 20px 0; margin-bottom: 30px; }
+        .sidebar { background: #1a1a2e; min-height: calc(100vh - 80px); border-radius: 16px; padding: 20px 0; }
+        .sidebar .nav-link { color: rgba(255,255,255,0.8); padding: 12px 20px; margin: 4px 0; border-radius: 10px; }
+        .sidebar .nav-link:hover, .sidebar .nav-link.active { background: #0d6efd; color: white; }
+        .sidebar .nav-link i { margin-right: 10px; width: 24px; }
+        .content-area { background: white; border-radius: 16px; padding: 25px; box-shadow: 0 5px 15px rgba(0,0,0,0.05); }
+        .table-custom th { background: #f8f9fa; border-bottom: 2px solid #dee2e6; }
+        .product-img { width: 50px; height: 50px; object-fit: cover; border-radius: 8px; }
+    </style>
+</head>
+<body>
+    <div class="admin-header">
+        <div class="container">
+            <div class="d-flex justify-content-between align-items-center">
+                <h2><i class="bi bi-box-seam"></i> Управление товарами</h2>
+                <div>
+                    <a href="index.php" class="btn btn-outline-light me-2"><i class="bi bi-speedometer2"></i> Панель</a>
+                    <a href="logout.php" class="btn btn-outline-light"><i class="bi bi-box-arrow-right"></i> Выход</a>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <div class="container mb-5">
+        <div class="row g-4">
+            <div class="col-md-3">
+                <div class="sidebar">
+                    <nav class="nav flex-column">
+                        <a class="nav-link" href="index.php"><i class="bi bi-speedometer2"></i> Главная</a>
+                        <a class="nav-link active" href="products.php"><i class="bi bi-box-seam"></i> Товары</a>
+                        <a class="nav-link" href="orders.php"><i class="bi bi-truck"></i> Заказы</a>
+                        <a class="nav-link" href="../index.php" target="_blank"><i class="bi bi-globe"></i> Перейти на сайт</a>
+                    </nav>
+                </div>
+            </div>
+            
+            <div class="col-md-9">
+                <div class="content-area">
+                    <div class="d-flex justify-content-between align-items-center mb-4">
+                        <h4>Список товаров</h4>
+                        <a href="product_edit.php" class="btn btn-success">
+                            <i class="bi bi-plus-circle"></i> Добавить товар
+                        </a>
+                    </div>
+                    
+                    <div class="table-responsive">
+                        <table class="table table-custom">
+                            <thead>
+                                <tr><th>ID</th><th>Изо</th><th>Название</th><th>Категория</th><th>Цена</th><th>Склад</th><th>Действия</th></tr>
+                            </thead>
+                            <tbody>
+                                <?php foreach($products as $p): ?>
+                                <tr>
+                                    <td><?= $p['id'] ?></td>
+                                    <td><img src="../uploads/<?= htmlspecialchars($p['image'] ?: 'no_image.jpg') ?>" class="product-img"></td>
+                                    <td><?= htmlspecialchars($p['name']) ?></td>
+                                    <td><?= htmlspecialchars($p['cat_name'] ?? '—') ?></td>
+                                    <td class="fw-bold"><?= number_format($p['price'], 0, '.', ' ') ?> ₽</td>
+                                    <td><?= $p['stock'] ?></td>
+                                    <td>
+                                        <a href="product_edit.php?id=<?= $p['id'] ?>" class="btn btn-sm btn-primary">
+                                            <i class="bi bi-pencil"></i>
+                                        </a>
+                                        <a href="?delete=<?= $p['id'] ?>" class="btn btn-sm btn-danger" onclick="return confirm('Удалить товар?')">
+                                            <i class="bi bi-trash"></i>
+                                        </a>
+                                    </td>
+                                </tr>
+                                <?php endforeach; ?>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</body>
+</html>
+```
+
+---
+
+### **product_edit.php** (админ)
+```php
+<?php
+session_start();
+require_once '../includes/db.php';
+
+if(!isset($_SESSION['is_admin']) || ($_SESSION['is_admin'] != 1 && $_SESSION['is_admin'] !== true)) {
+    header("Location: login.php");
+    exit;
+}
+
+$id = isset($_GET['id']) ? (int)$_GET['id'] : 0;
+$product = null;
+if($id > 0) {
+    $stmt = $pdo->prepare("SELECT * FROM products WHERE id = ?");
+    $stmt->execute([$id]);
+    $product = $stmt->fetch();
+    if(!$product) $id = 0;
+}
+
+$categories = $pdo->query("SELECT * FROM categories ORDER BY name")->fetchAll();
+$error = '';
+$success = '';
+
+if($_SERVER['REQUEST_METHOD'] == 'POST') {
+    $name = trim($_POST['name']);
+    $category_id = (int)$_POST['category_id'];
+    $brand = trim($_POST['brand']);
+    $part_number = trim($_POST['part_number']);
+    $price = (float)$_POST['price'];
+    $stock = (int)$_POST['stock'];
+    $description = trim($_POST['description']);
+    
+    $image_name = $product['image'] ?? '';
+    if(isset($_FILES['image']) && $_FILES['image']['error'] == 0) {
+        $allowed = ['jpg','jpeg','png','gif'];
+        $ext = strtolower(pathinfo($_FILES['image']['name'], PATHINFO_EXTENSION));
+        if(in_array($ext, $allowed)) {
+            $image_name = time() . '_' . uniqid() . '.' . $ext;
+            move_uploaded_file($_FILES['image']['tmp_name'], '../uploads/' . $image_name);
+        } else {
+            $error = "Недопустимый формат изображения";
+        }
+    }
+    
+    if(empty($error)) {
+        if($id > 0) {
+            $sql = "UPDATE products SET name=?, category_id=?, brand=?, part_number=?, price=?, stock=?, description=?, image=? WHERE id=?";
+            $stmt = $pdo->prepare($sql);
+            $stmt->execute([$name, $category_id, $brand, $part_number, $price, $stock, $description, $image_name, $id]);
+            $success = "Товар обновлён";
+        } else {
+            $sql = "INSERT INTO products (name, category_id, brand, part_number, price, stock, description, image, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, NOW())";
+            $stmt = $pdo->prepare($sql);
+            $stmt->execute([$name, $category_id, $brand, $part_number, $price, $stock, $description, $image_name]);
+            $id = $pdo->lastInsertId();
+            $success = "Товар добавлен";
+        }
+        
+        $stmt = $pdo->prepare("SELECT * FROM products WHERE id = ?");
+        $stmt->execute([$id]);
+        $product = $stmt->fetch();
+    }
+}
+?>
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title><?= $id ? 'Редактирование' : 'Добавление' ?> товара | Админ-панель</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
+    <style>
+        body { background: #f0f2f5; }
+        .admin-header { background: linear-gradient(135deg, #1a1a2e 0%, #16213e 100%); color: white; padding: 20px 0; margin-bottom: 30px; }
+        .form-card { background: white; border-radius: 16px; padding: 30px; box-shadow: 0 5px 15px rgba(0,0,0,0.05); }
+        .current-img { max-width: 150px; border-radius: 10px; margin-top: 10px; }
+    </style>
+</head>
+<body>
+    <div class="admin-header">
+        <div class="container">
+            <div class="d-flex justify-content-between align-items-center">
+                <h2><i class="bi bi-box-seam"></i> <?= $id ? 'Редактирование' : 'Добавление' ?> товара</h2>
+                <!-- <a href="products.php" class="btn btn-outline-light"><i class="bi bi-arrow-left"></i> Назад</a> -->
+            </div>
+        </div>
+    </div>
+    
+    <div class="container mb-5">
+        <div class="row justify-content-center">
+            <div class="col-md-8">
+                <div class="form-card">
+                    <?php if($error): ?>
+                        <div class="alert alert-danger"><?= $error ?></div>
+                    <?php endif; ?>
+                    <?php if($success): ?>
+                        <div class="alert alert-success"><?= $success ?></div>
+                    <?php endif; ?>
+                    
+                    <form method="POST" enctype="multipart/form-data">
+                        <div class="mb-3">
+                            <label class="form-label">Название товара *</label>
+                            <input type="text" name="name" class="form-control" value="<?= htmlspecialchars($product['name'] ?? '') ?>" required>
+                        </div>
+                        
+                        <div class="mb-3">
+                            <label class="form-label">Категория</label>
+                            <select name="category_id" class="form-select">
+                                <option value="">Без категории</option>
+                                <?php foreach($categories as $cat): ?>
+                                    <option value="<?= $cat['id'] ?>" <?= isset($product) && $product['category_id'] == $cat['id'] ? 'selected' : '' ?>>
+                                        <?= htmlspecialchars($cat['name']) ?>
+                                    </option>
+                                <?php endforeach; ?>
+                            </select>
+                        </div>
+                        
+                        <div class="row">
+                            <div class="col-md-6">
+                                <div class="mb-3">
+                                    <label class="form-label">Бренд</label>
+                                    <input type="text" name="brand" class="form-control" value="<?= htmlspecialchars($product['brand'] ?? '') ?>">
+                                </div>
+                            </div>
+                            <div class="col-md-6">
+                                <div class="mb-3">
+                                    <label class="form-label">Артикул</label>
+                                    <input type="text" name="part_number" class="form-control" value="<?= htmlspecialchars($product['part_number'] ?? '') ?>">
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <div class="row">
+                            <div class="col-md-6">
+                                <div class="mb-3">
+                                    <label class="form-label">Цена (₽) *</label>
+                                    <input type="number" step="0.01" name="price" class="form-control" value="<?= $product['price'] ?? 0 ?>" required>
+                                </div>
+                            </div>
+                            <div class="col-md-6">
+                                <div class="mb-3">
+                                    <label class="form-label">Количество на складе</label>
+                                    <input type="number" name="stock" class="form-control" value="<?= $product['stock'] ?? 0 ?>">
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <div class="mb-3">
+                            <label class="form-label">Описание</label>
+                            <textarea name="description" class="form-control" rows="5"><?= htmlspecialchars($product['description'] ?? '') ?></textarea>
+                        </div>
+                        
+                        <div class="mb-3">
+                            <label class="form-label">Изображение</label>
+                            <?php if(isset($product['image']) && $product['image']): ?>
+                                <div class="mb-2">
+                                    <img src="../uploads/<?= $product['image'] ?>" class="current-img" alt="Текущее изображение">
+                                    <div class="small text-muted">Текущее изображение</div>
+                                </div>
+                            <?php endif; ?>
+                            <input type="file" name="image" class="form-control" accept="image/*">
+                            <div class="form-text">Поддерживаются JPG, PNG, GIF. Максимум 5 МБ.</div>
+                        </div>
+                        
+                        <div class="d-flex gap-2">
+                            <button type="submit" class="btn btn-primary px-4">Сохранить</button>
+                            <a href="products.php" class="btn btn-secondary">Назад</a>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+</body>
+</html>
+```
+
+---
+
+### **order_detail.php** (админ) — первый вариант
+```php
+<?php
+session_start();
+require_once '../includes/db.php';
+
+// Универсальная проверка админа
+$is_admin = $_SESSION['is_admin'] ?? false;
+if(!$is_admin && $is_admin !== 1 && $is_admin !== "1") {
+    header("Location: login.php");
+    exit;
+}
+
+$order_id = isset($_GET['id']) ? (int)$_GET['id'] : 0;
+if($order_id <= 0) {
+    die("Неверный ID заказа");
+}
+
+// Получаем информацию о заказе
+$stmt = $pdo->prepare("
+    SELECT o.*, u.fullname, u.email 
+    FROM orders o 
+    LEFT JOIN users u ON o.user_id = u.id 
+    WHERE o.id = ?
+");
+$stmt->execute([$order_id]);
+$order = $stmt->fetch(PDO::FETCH_ASSOC);
+
+if(!$order) {
+    die("Заказ не найден");
+}
+
+// Получаем товары в заказе
+$items = $pdo->prepare("
+    SELECT oi.*, p.name, p.part_number, p.brand, p.image 
+    FROM order_items oi 
+    LEFT JOIN products p ON oi.product_id = p.id 
+    WHERE oi.order_id = ?
+");
+$items->execute([$order_id]);
+$order_items = $items->fetchAll(PDO::FETCH_ASSOC);
+
+// Статусы заказов
+$statuses = [
+    'new' => ['name' => 'Новый', 'class' => 'bg-primary', 'icon' => 'bi-clock-history'],
+    'processing' => ['name' => 'В обработке', 'class' => 'bg-warning', 'icon' => 'bi-arrow-repeat'],
+    'shipped' => ['name' => 'Отправлен', 'class' => 'bg-info', 'icon' => 'bi-truck'],
+    'delivered' => ['name' => 'Доставлен', 'class' => 'bg-success', 'icon' => 'bi-check-circle'],
+    'cancelled' => ['name' => 'Отменён', 'class' => 'bg-danger', 'icon' => 'bi-x-circle']
+];
+
+// Обновление статуса
+if(isset($_POST['update_status'])) {
+    $new_status = $_POST['status'];
+    $stmt = $pdo->prepare("UPDATE orders SET status = ? WHERE id = ?");
+    $stmt->execute([$new_status, $order_id]);
+    header("Location: order_detail.php?id=" . $order_id);
+    exit;
+}
+?>
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Заказ #<?= $order_id ?> | Админ-панель</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
+    <style>
+        body { background: #f0f2f5; }
+        .admin-header { background: linear-gradient(135deg, #1a1a2e 0%, #16213e 100%); color: white; padding: 20px 0; margin-bottom: 30px; }
+        .sidebar { background: #1a1a2e; min-height: calc(100vh - 80px); border-radius: 16px; padding: 20px 0; }
+        .sidebar .nav-link { color: rgba(255,255,255,0.8); padding: 12px 20px; margin: 4px 0; border-radius: 10px; }
+        .sidebar .nav-link:hover, .sidebar .nav-link.active { background: #0d6efd; color: white; }
+        .sidebar .nav-link i { margin-right: 10px; width: 24px; }
+        .content-card { background: white; border-radius: 16px; padding: 25px; box-shadow: 0 5px 15px rgba(0,0,0,0.05); margin-bottom: 25px; }
+        .order-table { background: white; border-radius: 16px; overflow: hidden; box-shadow: 0 5px 15px rgba(0,0,0,0.05); }
+        .order-table th { background: #f8f9fa; padding: 15px; border-bottom: 2px solid #dee2e6; }
+        .order-table td { padding: 15px; vertical-align: middle; }
+        .product-img { width: 50px; height: 50px; object-fit: cover; border-radius: 8px; }
+        .status-badge { padding: 8px 16px; border-radius: 30px; font-size: 0.9rem; }
+        .info-row { margin-bottom: 15px; padding-bottom: 10px; border-bottom: 1px solid #eee; }
+        .info-label { font-weight: 600; width: 140px; display: inline-block; color: #555; }
+        .total-price { font-size: 1.5rem; font-weight: bold; color: #0d6efd; }
+        @media print {
+            .no-print { display: none; }
+            body { background: white; }
+            .content-card { box-shadow: none; border: 1px solid #ddd; }
+        }
+    </style>
+</head>
+<body>
+    <div class="admin-header no-print">
+        <div class="container">
+            <div class="d-flex justify-content-between align-items-center">
+                <div>
+                    <h2><i class="bi bi-truck"></i> Детали заказа #<?= $order_id ?></h2>
+                    <p class="mb-0">Просмотр и управление заказом</p>
+                </div>
+                <div>
+                    <a href="index.php" class="btn btn-outline-light me-2"><i class="bi bi-speedometer2"></i> Панель</a>
+                    <a href="orders.php" class="btn btn-outline-light">
+                        <i class="bi bi-arrow-left"></i> Назад
+                    </a>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <div class="container mb-5">
+        <div class="row g-4">
+            <!-- Боковое меню -->
+            <div class="col-md-3 no-print">
+                <div class="sidebar">
+                    <nav class="nav flex-column">
+                        <a class="nav-link" href="index.php"><i class="bi bi-speedometer2"></i> Главная</a>
+                        <a class="nav-link" href="products.php"><i class="bi bi-box-seam"></i> Товары</a>
+                        <a class="nav-link active" href="orders.php"><i class="bi bi-truck"></i> Заказы</a>
+                        <a class="nav-link" href="../index.php" target="_blank"><i class="bi bi-globe"></i> Перейти на сайт</a>
+                    </nav>
+                </div>
+            </div>
+            
+            <!-- Основной контент -->
+            <div class="col-md-9">
+                <!-- Информация о заказе -->
+                <div class="content-card">
+                    <div class="d-flex justify-content-between align-items-center mb-3">
+                        <h4><i class="bi bi-info-circle"></i> Информация о заказе</h4>
+                        <div class="status-badge <?= $statuses[$order['status']]['class'] ?? 'bg-secondary' ?> text-white">
+                            <i class="bi <?= $statuses[$order['status']]['icon'] ?? 'bi-question-circle' ?>"></i>
+                            <?= $statuses[$order['status']]['name'] ?? $order['status'] ?>
+                        </div>
+                    </div>
+                    
+                    <div class="row">
+                        <div class="col-md-6">
+                            <div class="info-row">
+                                <span class="info-label">Номер заказа:</span>
+                                <span class="fw-bold">#<?= $order['id'] ?></span>
+                            </div>
+                            <div class="info-row">
+                                <span class="info-label">Дата заказа:</span>
+                                <span><?= date('d.m.Y H:i:s', strtotime($order['order_date'])) ?></span>
+                            </div>
+                            <div class="info-row">
+                                <span class="info-label">Статус:</span>
+                                <form method="POST" style="display: inline;">
+                                    <select name="status" class="form-select form-select-sm d-inline-block w-auto">
+                                        <?php foreach($statuses as $key => $status): ?>
+                                            <option value="<?= $key ?>" <?= $order['status'] == $key ? 'selected' : '' ?>>
+                                                <?= $status['name'] ?>
+                                            </option>
+                                        <?php endforeach; ?>
+                                    </select>
+                                    <button type="submit" name="update_status" class="btn btn-sm btn-primary ms-2">
+                                        <i class="bi bi-check"></i> Обновить
+                                    </button>
+                                </form>
+                            </div>
+                        </div>
+                        <div class="col-md-6">
+                            <div class="info-row">
+                                <span class="info-label">Покупатель:</span>
+                                <span><?= htmlspecialchars($order['fullname'] ?? 'Гость (без регистрации)') ?></span>
+                            </div>
+                            <div class="info-row">
+                                <span class="info-label">Email:</span>
+                                <span><?= htmlspecialchars($order['email'] ?? '—') ?></span>
+                            </div>
+                            <div class="info-row">
+                                <span class="info-label">Телефон:</span>
+                                <span><?= htmlspecialchars($order['phone'] ?? '—') ?></span>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div class="info-row">
+                        <span class="info-label">Адрес доставки:</span>
+                        <span><?= htmlspecialchars($order['delivery_address'] ?? '—') ?></span>
+                    </div>
+                </div>
+                
+                <!-- Товары в заказе -->
+                <h4 class="mb-3"><i class="bi bi-box-seam"></i> Товары в заказе</h4>
+                <div class="order-table">
+                    <table class="table mb-0">
+                        <thead>
+                            <tr>
+                                <th>Изображение</th>
+                                <th>Товар</th>
+                                <th>Артикул</th>
+                                <th>Бренд</th>
+                                <th>Цена</th>
+                                <th>Кол-во</th>
+                                <th>Сумма</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <?php 
+                            $total = 0; 
+                            foreach($order_items as $item): 
+                                $subtotal = $item['price'] * $item['quantity']; 
+                                $total += $subtotal; 
+                            ?>
+                            <tr>
+                                <td>
+                                    <img src="../uploads/<?= htmlspecialchars($item['image'] ?: 'no_image.jpg') ?>" 
+                                         class="product-img" alt="<?= htmlspecialchars($item['name']) ?>">
+                                 </td>
+                                <td class="fw-bold"><?= htmlspecialchars($item['name']) ?></td>
+                                <td><?= htmlspecialchars($item['part_number'] ?? '—') ?></td>
+                                <td><?= htmlspecialchars($item['brand'] ?? '—') ?></td>
+                                <td class="fw-bold"><?= number_format($item['price'], 2, '.', ' ') ?> ₽</td>
+                                <td><?= $item['quantity'] ?></td>
+                                <td class="fw-bold text-primary"><?= number_format($subtotal, 2, '.', ' ') ?> ₽</td>
+                            </tr>
+                            <?php endforeach; ?>
+                        </tbody>
+                        <tfoot>
+                            <tr class="fw-bold" style="background: #f8f9fa;">
+                                <td colspan="6" class="text-end">Итого:</td>
+                                <td class="text-primary fs-5"><?= number_format($total, 2, '.', ' ') ?> ₽</td>
+                            </tr>
+                        </tfoot>
+                    </table>
+                </div>
+                
+                <!-- Статус-бар истории (опционально) -->
+                <div class="content-card no-print mt-4">
+                    <h5><i class="bi bi-clock-history"></i> История статусов</h5>
+                    <div class="d-flex flex-wrap gap-3">
+                        <span class="badge bg-primary">Новый (<?= date('d.m.Y', strtotime($order['order_date'])) ?>)</span>
+                        <?php if($order['status'] != 'new'): ?>
+                            <span><i class="bi bi-arrow-right"></i></span>
+                            <span class="badge bg-warning">В обработке</span>
+                        <?php endif; ?>
+                        <?php if($order['status'] == 'shipped' || $order['status'] == 'delivered'): ?>
+                            <span><i class="bi bi-arrow-right"></i></span>
+                            <span class="badge bg-info">Отправлен</span>
+                        <?php endif; ?>
+                        <?php if($order['status'] == 'delivered'): ?>
+                            <span><i class="bi bi-arrow-right"></i></span>
+                            <span class="badge bg-success">Доставлен</span>
+                        <?php endif; ?>
+                        <?php if($order['status'] == 'cancelled'): ?>
+                            <span><i class="bi bi-arrow-right"></i></span>
+                            <span class="badge bg-danger">Отменён</span>
+                        <?php endif; ?>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</body>
+</html>
+```
+
+---
+
+### **debug_session.php** (админ)
+```php
+<?php
+session_start();
+echo '<pre>';
+echo "=== СОДЕРЖИМОЕ СЕССИИ ===\n";
+print_r($_SESSION);
+echo "\n";
+echo "is_admin = " . var_export($_SESSION['is_admin'] ?? 'НЕ УСТАНОВЛЕН', true) . "\n";
+echo "Тип is_admin: " . gettype($_SESSION['is_admin'] ?? 'null') . "\n";
+echo "=== СРАВНЕНИЕ ===\n";
+echo "is_admin === true: " . (($_SESSION['is_admin'] ?? false) === true ? 'ДА' : 'НЕТ') . "\n";
+echo "is_admin == true: " . (($_SESSION['is_admin'] ?? false) == true ? 'ДА' : 'НЕТ') . "\n";
+echo "is_admin == 1: " . (($_SESSION['is_admin'] ?? 0) == 1 ? 'ДА' : 'НЕТ') . "\n";
+echo "is_admin === 1: " . (($_SESSION['is_admin'] ?? 0) === 1 ? 'ДА' : 'НЕТ') . "\n";
+echo '</pre>';
+?>
+```
+
+---
+
+## 📁 **Папка assets/css/**
+
+### **style.css**
+```css
+.card-img-top {
+    transition: transform 0.3s;
+}
+.card-img-top:hover {
+    transform: scale(1.02);
+}
+.navbar-brand {
+    font-weight: bold;
+    font-size: 1.5rem;
+}
+.table img {
+    border-radius: 5px;
+}
+.empty-cart .btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+}
+```
+
+---
+
+## 📁 **Дополнительный файл (ордердетеил.txt)** — копия admin/order_detail.php с кнопкой печати
+
+```php
+<?php
+session_start();
+require_once '../includes/db.php';
+
+// Универсальная проверка админа
+$is_admin = $_SESSION['is_admin'] ?? false;
+if(!$is_admin && $is_admin !== 1 && $is_admin !== "1") {
+    header("Location: login.php");
+    exit;
+}
+
+$order_id = isset($_GET['id']) ? (int)$_GET['id'] : 0;
+if($order_id <= 0) {
+    die("Неверный ID заказа");
+}
+
+// Получаем информацию о заказе
+$stmt = $pdo->prepare("
+    SELECT o.*, u.fullname, u.email 
+    FROM orders o 
+    LEFT JOIN users u ON o.user_id = u.id 
+    WHERE o.id = ?
+");
+$stmt->execute([$order_id]);
+$order = $stmt->fetch(PDO::FETCH_ASSOC);
+
+if(!$order) {
+    die("Заказ не найден");
+}
+
+// Получаем товары в заказе
+$items = $pdo->prepare("
+    SELECT oi.*, p.name, p.part_number, p.brand, p.image 
+    FROM order_items oi 
+    LEFT JOIN products p ON oi.product_id = p.id 
+    WHERE oi.order_id = ?
+");
+$items->execute([$order_id]);
+$order_items = $items->fetchAll(PDO::FETCH_ASSOC);
+
+// Статусы заказов
+$statuses = [
+    'new' => ['name' => 'Новый', 'class' => 'bg-primary', 'icon' => 'bi-clock-history'],
+    'processing' => ['name' => 'В обработке', 'class' => 'bg-warning', 'icon' => 'bi-arrow-repeat'],
+    'shipped' => ['name' => 'Отправлен', 'class' => 'bg-info', 'icon' => 'bi-truck'],
+    'delivered' => ['name' => 'Доставлен', 'class' => 'bg-success', 'icon' => 'bi-check-circle'],
+    'cancelled' => ['name' => 'Отменён', 'class' => 'bg-danger', 'icon' => 'bi-x-circle']
+];
+
+// Обновление статуса
+if(isset($_POST['update_status'])) {
+    $new_status = $_POST['status'];
+    $stmt = $pdo->prepare("UPDATE orders SET status = ? WHERE id = ?");
+    $stmt->execute([$new_status, $order_id]);
+    header("Location: order_detail.php?id=" . $order_id);
+    exit;
+}
+?>
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Заказ #<?= $order_id ?> | Админ-панель</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
+    <style>
+        body { background: #f0f2f5; }
+        .admin-header { background: linear-gradient(135deg, #1a1a2e 0%, #16213e 100%); color: white; padding: 20px 0; margin-bottom: 30px; }
+        .sidebar { background: #1a1a2e; min-height: calc(100vh - 80px); border-radius: 16px; padding: 20px 0; }
+        .sidebar .nav-link { color: rgba(255,255,255,0.8); padding: 12px 20px; margin: 4px 0; border-radius: 10px; }
+        .sidebar .nav-link:hover, .sidebar .nav-link.active { background: #0d6efd; color: white; }
+        .sidebar .nav-link i { margin-right: 10px; width: 24px; }
+        .content-card { background: white; border-radius: 16px; padding: 25px; box-shadow: 0 5px 15px rgba(0,0,0,0.05); margin-bottom: 25px; }
+        .order-table { background: white; border-radius: 16px; overflow: hidden; box-shadow: 0 5px 15px rgba(0,0,0,0.05); }
+        .order-table th { background: #f8f9fa; padding: 15px; border-bottom: 2px solid #dee2e6; }
+        .order-table td { padding: 15px; vertical-align: middle; }
+        .product-img { width: 50px; height: 50px; object-fit: cover; border-radius: 8px; }
+        .status-badge { padding: 8px 16px; border-radius: 30px; font-size: 0.9rem; }
+        .info-row { margin-bottom: 15px; padding-bottom: 10px; border-bottom: 1px solid #eee; }
+        .info-label { font-weight: 600; width: 140px; display: inline-block; color: #555; }
+        .total-price { font-size: 1.5rem; font-weight: bold; color: #0d6efd; }
+        @media print {
+            .no-print { display: none; }
+            body { background: white; }
+            .content-card { box-shadow: none; border: 1px solid #ddd; }
+        }
+    </style>
+</head>
+<body>
+    <div class="admin-header no-print">
+        <div class="container">
+            <div class="d-flex justify-content-between align-items-center">
+                <div>
+                    <h2><i class="bi bi-truck"></i> Детали заказа #<?= $order_id ?></h2>
+                    <p class="mb-0">Просмотр и управление заказом</p>
+                </div>
+                <div>
+                    <button onclick="window.print()" class="btn btn-outline-light me-2">
+                        <i class="bi bi-printer"></i> Печать
+                    </button>
+                    <a href="orders.php" class="btn btn-outline-light">
+                        <i class="bi bi-arrow-left"></i> Назад
+                    </a>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <div class="container mb-5">
+        <div class="row g-4">
+            <!-- Боковое меню -->
+            <div class="col-md-3 no-print">
+                <div class="sidebar">
+                    <nav class="nav flex-column">
+                        <a class="nav-link" href="index.php"><i class="bi bi-speedometer2"></i> Главная</a>
+                        <a class="nav-link" href="products.php"><i class="bi bi-box-seam"></i> Товары</a>
+                        <a class="nav-link active" href="orders.php"><i class="bi bi-truck"></i> Заказы</a>
+                        <a class="nav-link" href="../index.php" target="_blank"><i class="bi bi-globe"></i> Перейти на сайт</a>
+                    </nav>
+                </div>
+            </div>
+            
+            <!-- Основной контент -->
+            <div class="col-md-9">
+                <!-- Информация о заказе -->
+                <div class="content-card">
+                    <div class="d-flex justify-content-between align-items-center mb-3">
+                        <h4><i class="bi bi-info-circle"></i> Информация о заказе</h4>
+                        <div class="status-badge <?= $statuses[$order['status']]['class'] ?? 'bg-secondary' ?> text-white">
+                            <i class="bi <?= $statuses[$order['status']]['icon'] ?? 'bi-question-circle' ?>"></i>
+                            <?= $statuses[$order['status']]['name'] ?? $order['status'] ?>
+                        </div>
+                    </div>
+                    
+                    <div class="row">
+                        <div class="col-md-6">
+                            <div class="info-row">
+                                <span class="info-label">Номер заказа:</span>
+                                <span class="fw-bold">#<?= $order['id'] ?></span>
+                            </div>
+                            <div class="info-row">
+                                <span class="info-label">Дата заказа:</span>
+                                <span><?= date('d.m.Y H:i:s', strtotime($order['order_date'])) ?></span>
+                            </div>
+                            <div class="info-row">
+                                <span class="info-label">Статус:</span>
+                                <form method="POST" style="display: inline;">
+                                    <select name="status" class="form-select form-select-sm d-inline-block w-auto">
+                                        <?php foreach($statuses as $key => $status): ?>
+                                            <option value="<?= $key ?>" <?= $order['status'] == $key ? 'selected' : '' ?>>
+                                                <?= $status['name'] ?>
+                                            </option>
+                                        <?php endforeach; ?>
+                                    </select>
+                                    <button type="submit" name="update_status" class="btn btn-sm btn-primary ms-2">
+                                        <i class="bi bi-check"></i> Обновить
+                                    </button>
+                                </form>
+                            </div>
+                        </div>
+                        <div class="col-md-6">
+                            <div class="info-row">
+                                <span class="info-label">Покупатель:</span>
+                                <span><?= htmlspecialchars($order['fullname'] ?? 'Гость (без регистрации)') ?></span>
+                            </div>
+                            <div class="info-row">
+                                <span class="info-label">Email:</span>
+                                <span><?= htmlspecialchars($order['email'] ?? '—') ?></span>
+                            </div>
+                            <div class="info-row">
+                                <span class="info-label">Телефон:</span>
+                                <span><?= htmlspecialchars($order['phone'] ?? '—') ?></span>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div class="info-row">
+                        <span class="info-label">Адрес доставки:</span>
+                        <span><?= htmlspecialchars($order['delivery_address'] ?? '—') ?></span>
+                    </div>
+                </div>
+                
+                <!-- Товары в заказе -->
+                <h4 class="mb-3"><i class="bi bi-box-seam"></i> Товары в заказе</h4>
+                <div class="order-table">
+                    <table class="table mb-0">
+                        <thead>
+                            <tr>
+                                <th>Изображение</th>
+                                <th>Товар</th>
+                                <th>Артикул</th>
+                                <th>Бренд</th>
+                                <th>Цена</th>
+                                <th>Кол-во</th>
+                                <th>Сумма</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <?php 
+                            $total = 0; 
+                            foreach($order_items as $item): 
+                                $subtotal = $item['price'] * $item['quantity']; 
+                                $total += $subtotal; 
+                            ?>
+                            <tr>
+                                <td>
+                                    <img src="../uploads/<?= htmlspecialchars($item['image'] ?: 'no_image.jpg') ?>" 
+                                         class="product-img" alt="<?= htmlspecialchars($item['name']) ?>">
+                                 </td>
+                                <td class="fw-bold"><?= htmlspecialchars($item['name']) ?></td>
+                                <td><?= htmlspecialchars($item['part_number'] ?? '—') ?></td>
+                                <td><?= htmlspecialchars($item['brand'] ?? '—') ?></td>
+                                <td class="fw-bold"><?= number_format($item['price'], 2, '.', ' ') ?> ₽</td>
+                                <td><?= $item['quantity'] ?></td>
+                                <td class="fw-bold text-primary"><?= number_format($subtotal, 2, '.', ' ') ?> ₽</td>
+                            </tr>
+                            <?php endforeach; ?>
+                        </tbody>
+                        <tfoot>
+                            <tr class="fw-bold" style="background: #f8f9fa;">
+                                <td colspan="6" class="text-end">Итого:</td>
+                                <td class="text-primary fs-5"><?= number_format($total, 2, '.', ' ') ?> ₽</td>
+                            </tr>
+                        </tfoot>
+                    </table>
+                </div>
+                
+                <!-- Блок дополнительных действий -->
+                <div class="content-card no-print mt-4">
+                    <div class="row">
+                        <div class="col-md-6">
+                            <h5><i class="bi bi-envelope"></i> Уведомить покупателя</h5>
+                            <p class="text-muted small">Отправить письмо о смене статуса заказа</p>
+                            <a href="mailto:<?= htmlspecialchars($order['email']) ?>" class="btn btn-outline-primary">
+                                <i class="bi bi-envelope"></i> Написать письмо
+                            </a>
+                        </div>
+                        <div class="col-md-6 text-md-end">
+                            <h5><i class="bi bi-file-text"></i> Документы</h5>
+                            <p class="text-muted small">Счёт, накладная, чек</p>
+                            <button onclick="window.print()" class="btn btn-outline-secondary">
+                                <i class="bi bi-printer"></i> Распечатать заказ
+                            </button>
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- Статус-бар истории (опционально) -->
+                <div class="content-card no-print">
+                    <h5><i class="bi bi-clock-history"></i> История статусов</h5>
+                    <div class="d-flex flex-wrap gap-3">
+                        <span class="badge bg-primary">Новый (<?= date('d.m.Y', strtotime($order['order_date'])) ?>)</span>
+                        <?php if($order['status'] != 'new'): ?>
+                            <span><i class="bi bi-arrow-right"></i></span>
+                            <span class="badge bg-warning">В обработке</span>
+                        <?php endif; ?>
+                        <?php if($order['status'] == 'shipped' || $order['status'] == 'delivered'): ?>
+                            <span><i class="bi bi-arrow-right"></i></span>
+                            <span class="badge bg-info">Отправлен</span>
+                        <?php endif; ?>
+                        <?php if($order['status'] == 'delivered'): ?>
+                            <span><i class="bi bi-arrow-right"></i></span>
+                            <span class="badge bg-success">Доставлен</span>
+                        <?php endif; ?>
+                        <?php if($order['status'] == 'cancelled'): ?>
+                            <span><i class="bi bi-arrow-right"></i></span>
+                            <span class="badge bg-danger">Отменён</span>
+                        <?php endif; ?>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</body>
+</html>
+```
+
+---
+
+Это **все текстовые файлы проекта**, которые вы скинули. Если нужно что-то ещё (например, SQL схему базы данных или файлы `uploads/` с описанием) — дайте знать.
